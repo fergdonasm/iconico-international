@@ -1,5 +1,6 @@
 """Genera index.html: datos por perfil cifrados con AES-GCM (clave PBKDF2 del código)."""
 import json, os, base64, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -25,8 +26,9 @@ for pid, name, role, ent in PROFILES:
     if ent is None: d = {"full": True, "trainers": TRAINERS, "classes": data["classes"], "club": data["club"]}
     else: d = {"full": False, "trainers": [ent], "classes": [c for c in data["classes"] if c["ent"] == ent], "club": []}
     out["profiles"].append({"id": pid, "name": name, "role": role, "ent": ent, **enc(d, codes[pid])})
-logo = "data:image/svg+xml;base64," + b64(open("logo_tmp.svg","rb").read())
+logo = "data:image/svg+xml;base64," + b64(open(os.path.join(HERE,"logo_tmp.svg"),"rb").read())
 for f, mt in (("logo.png","image/png"),("logo.svg","image/svg+xml"),("logo.webp","image/webp")):
+    f = os.path.join(HERE, f)
     if os.path.exists(f): logo = f"data:{mt};base64," + b64(open(f,"rb").read()); break
 html = open(sys.argv[3]).read().replace("__LOGO__", logo).replace("__PAYLOAD__", json.dumps(out).replace("<", "\\u003c"))
 open(sys.argv[4], "w").write(html); print("ok", len(html))
