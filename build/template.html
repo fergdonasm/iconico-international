@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Icónico International App</title>
+<meta name="claude:search" content="App privada para entrenadores y dirección de un club de pádel: calendario de clases internacionales, estado de cada clase (pendiente, confirmada, impartida) y facturación por horas. Cada perfil entra con su código. Diseño azul marino y celeste, pensado para el móvil.">
+<meta name="theme-color" content="#1C2B71">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Icónico Int.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#1C2B71;--sky:#2EA3F2;--bg:light-dark(#f3f6fb,#0b1130);--card:light-dark(#fff,#141c46);--ink:light-dark(#121a3f,#eef2ff);--mute:light-dark(#5d6588,#a3abcf);--line:light-dark(#e1e6f0,#263063);--pend:light-dark(#b7791f,#f6c35b);--pendbg:light-dark(#fff4dc,#3a2f12);--conf:light-dark(#0b6fb5,#7cc8ff);--confbg:light-dark(#e3f3fe,#12345a);--done:light-dark(#18794e,#6fdcab);--donebg:light-dark(#e2f6ec,#123a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100vh;background:var(--navy);color:#fff;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top)) 20px 32px}
+.brand{font-weight:800;letter-spacing:.02em;font-size:30px;line-height:1.05}
+.brand small{display:block;font-size:13px;font-weight:600;color:var(--sky);letter-spacing:.04em;margin-top:6px}
+#login h1{font-size:34px;line-height:1.08;margin:28px 0 8px;font-weight:800}
+#login p{color:#c9d3ff;margin:0 0 22px}
+.logo{display:block;height:84px;width:auto;max-width:100%}
+.toprow .logo{height:44px}
+.dhead .logo{height:60px}
+.toprow{justify-content:flex-start!important}.toprow .me{margin-left:auto}
+.burger{width:44px;height:44px;border-radius:12px;border:1px solid #4a5cb0;background:none;color:#fff;display:grid;place-items:center;flex:none}
+.burger svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:620px}
+.who button{background:#24357f;border:2px solid transparent;border-radius:16px;padding:14px;text-align:left;color:#fff;min-height:76px;display:flex;gap:12px;align-items:center}
+.who button[aria-pressed=true]{border-color:var(--sky);background:#2a3f99}
+.av{width:42px;height:42px;border-radius:50%;background:var(--sky);color:var(--navy);display:grid;place-items:center;font-weight:800;flex:none}
+.who b{display:block;font-size:15px;line-height:1.2}.who span{font-size:12px;color:#b9c4f5}
+#codeBox{margin-top:22px;max-width:420px}
+#codeBox label{font-size:14px;color:#c9d3ff}
+#code{width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:0;font-size:22px;letter-spacing:.18em;text-transform:uppercase;background:#fff;color:var(--navy);font-weight:700}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:#c9d3ff;min-height:44px}
+.chk input{width:20px;height:20px}
+.btn{background:var(--sky);color:#08143f;border:0;border-radius:40px;padding:13px 26px;font-weight:700;min-height:48px}
+#err{color:#ffb4b4;font-size:14px;min-height:20px;margin-top:8px}
+</style>
+<section id="login">
+  <div class="brand"><img class="logo" src="__LOGO__" alt="Icónico Sports &amp; Social"><small>INTERNATIONAL</small></div>
+  <h1>Tu calendario internacional</h1>
+  <p>Elige tu perfil e introduce tu código personal.</p>
+  <div class="who" id="who"></div>
+  <form id="codeBox" class="hidden" autocomplete="off">
+    <label for="code">Código de <span id="whoName"></span></label>
+    <input id="code" inputmode="text" maxlength="12" autocapitalize="characters" spellcheck="false" aria-describedby="err">
+    <label class="chk"><input type="checkbox" id="remember" checked> Recordar en este dispositivo</label>
+    <button class="btn" type="submit" id="go">Entrar</button>
+    <div id="err" role="alert"></div>
+  </form>
+</section>
+
+<style>
+#app{min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header.top{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 18px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.toprow .brand{font-size:20px}.toprow .brand small{font-size:10px;margin-top:3px}
+.me{display:flex;align-items:center;gap:10px;font-size:14px;text-align:right}
+.me .av{width:36px;height:36px;font-size:14px}
+.out{background:none;border:1px solid #4a5cb0;color:#c9d3ff;border-radius:20px;padding:6px 12px;font-size:12px;min-height:34px}
+.hello{margin:18px 0 0;font-size:26px;font-weight:800;line-height:1.1}
+.sync{font-size:12px;color:#9fb0ee;margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.kpi{background:#24357f;border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;line-height:1.1}.kpi span{font-size:11.5px;color:#b9c4f5}
+main{max-width:980px;margin:0 auto;padding:16px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:30px;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .chip[aria-pressed=true],:root:not([data-theme=light]) .chip[aria-pressed=true]{}
+h2{font-size:22px;margin:18px 0 10px;line-height:1.15}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 8px}
+.cl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;width:100%;text-align:left}
+.cl .hr{font-weight:800;font-size:17px;line-height:1.1}.cl .hr small{display:block;font-weight:600;font-size:12px;color:var(--mute);margin-top:3px}
+.cl .ti{font-weight:700;font-size:16px;line-height:1.25}
+.cl .meta{font-size:13px;color:var(--mute);margin-top:3px}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;margin-top:8px;margin-right:6px}
+.p-pend{background:var(--pendbg);color:var(--pend)}.p-conf{background:var(--confbg);color:var(--conf)}.p-done{background:var(--donebg);color:var(--done)}
+.p-ent{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.more{display:block;margin:10px auto;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:10px 18px;font-weight:600;min-height:44px}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--navy);color:#fff;z-index:20;transform:translateX(-105%);transition:transform .22s ease;padding:calc(16px + env(safe-area-inset-top)) 16px 24px;display:flex;flex-direction:column;gap:6px}
+.drawer.open{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.dhead .burger{font-size:24px}
+.dwho{font-size:13px;color:#b9c4f5;margin-bottom:14px}.dwho b{display:block;color:#fff;font-size:16px}
+#menu button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:#dfe5ff;padding:14px 12px;border-radius:12px;font-weight:700;font-size:16px;text-align:left;min-height:52px}
+#menu button[aria-current=page]{background:#2a3f99;color:#fff}
+#menu svg{width:22px;height:22px;stroke:var(--sky);fill:none;stroke-width:2}
+#menu small{display:block;font-weight:500;font-size:12px;color:#9fb0ee}
+.scrim{position:fixed;inset:0;background:rgba(6,10,35,.5);z-index:15}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{background:none;border:0;padding:10px 4px 12px;font-size:12px;font-weight:700;color:var(--mute);min-height:60px;display:flex;flex-direction:column;align-items:center;gap:4px}
+nav.tabs button[aria-current=page]{color:var(--sky)}
+nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+</style>
+<section id="app" class="hidden">
+  <header class="top">
+    <div class="toprow">
+      <button class="burger" id="burger" aria-label="Abrir menú" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><img class="logo" src="__LOGO__" alt="Icónico Sports &amp; Social"><small>INTERNATIONAL</small></div>
+      <div class="me"><button class="out" id="out">Salir</button><div class="av" id="meAv"></div></div>
+    </div>
+    <div class="hello" id="hello"></div>
+    <div class="sync" id="sync"></div>
+    <div class="kpis" id="kpis"></div>
+  </header>
+  <main>
+    <div class="filters" id="entFilter"></div>
+    <div id="acaBar" class="calbar"><h2 id="acaTitle">Academia</h2><div class="seg" id="acaSeg"><button data-v="lista">Lista</button><button data-v="cal">Calendario</button></div></div>
+    <div id="v-prox"></div>
+    <div id="v-cal" class="hidden"></div>
+    <div id="v-fac" class="hidden"></div>
+    <div id="v-dir" class="hidden"></div>
+  </main>
+  <div class="scrim hidden" id="scrim"></div>
+  <nav class="drawer" id="drawer" aria-label="Menú" aria-hidden="true">
+    <div class="dhead"><img class="logo" src="__LOGO__" alt="Icónico Sports &amp; Social"><button class="burger" id="dClose" aria-label="Cerrar menú">×</button></div>
+    <div class="dwho" id="dWho"></div>
+    <div id="menu"></div>
+  </nav>
+</section>
+
+<style>
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}
+.calbar h2{margin:0}
+.nav2{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:8px 14px;font-weight:700;font-size:13px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--sky);color:#08143f}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;font-weight:700;color:var(--mute);text-align:center;padding:4px 0}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:58px;padding:6px 4px;text-align:center;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.dc.o{opacity:.35}.dc.t{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.dc[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.dots i{width:7px;height:7px;border-radius:50%}
+.d-pend{background:var(--pend)}.d-conf{background:var(--conf)}.d-done{background:var(--done)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:10px 0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+</style>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.big div{background:var(--bg);border-radius:14px;padding:12px}
+.big b{display:block;font-size:26px;line-height:1.1}.big span{font-size:12.5px;color:var(--mute)}
+.big .acc b{color:var(--sky)}
+.bars .br{display:grid;grid-template-columns:86px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
+.bars .tr{height:14px;background:var(--bg);border-radius:8px;overflow:hidden;display:flex}
+.bars .tr i{display:block;height:100%}
+.f-lj{background:var(--navy)}:root:not([data-theme=light]) .f-lj{background:light-dark(var(--navy),#6f86ff)}
+.f-vd{background:var(--sky)}.f-pe{background:repeating-linear-gradient(45deg,var(--pend) 0 4px,transparent 4px 8px)}
+.f-pi{background:#8c6bd8}.f-co{background:#e08a3c}
+.bars .v{text-align:right;font-weight:700}
+.note{font-size:12.5px;color:var(--mute);margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+details.mm{border-top:1px solid var(--line)}details.mm:first-of-type{border-top:0}
+details.mm summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 2px;cursor:pointer;min-height:44px}
+details.mm summary::-webkit-details-marker{display:none}
+.mn{font-weight:700}.mh{grid-row:2;font-size:12.5px;color:var(--mute)}details.mm summary b{grid-row:1/3;grid-column:2;align-self:center;font-size:17px}
+details.mm[open] summary .mn{color:var(--sky)}.mmb{padding-bottom:8px}
+select{font:inherit;font-weight:700;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:42px}
+</style>
+
+<style>
+dialog{border:0;border-radius:22px 22px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(6,10,35,.55)}
+.dlg{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+.dlg h3{font-size:22px;margin:0 0 4px;line-height:1.15}
+.dlg dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;margin:16px 0;font-size:14.5px}
+.dlg dt{color:var(--mute);font-weight:600}.dlg dd{margin:0;font-weight:600}
+.close{float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px}
+</style>
+<dialog id="dlg"><div class="dlg"><button class="close" id="dlgX" aria-label="Cerrar">×</button><div id="dlgB"></div></div></dialog>
+
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+{
+const P = JSON.parse(document.getElementById('payload').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ = 'Europe/Madrid';
+const ini = n => n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always',maximumFractionDigits:n%1?2:0}).format(n);
+const hh = n => (Math.round(n*100)/100).toLocaleString('es-ES',{useGrouping:'always'}) + ' h';
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
+
+let D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
+let calMode = 'mes', calRef = null, calDay = null;
+
+/* ---------- login ---------- */
+$('who').innerHTML = P.profiles.map(p => `<button type="button" data-id="${esc(p.id)}" aria-pressed="false"><div class="av">${esc(ini(p.name))}</div><div><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div></button>`).join('');
+$('who').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sel = P.profiles.find(p => p.id === b.dataset.id);
+  $('who').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('whoName').textContent = sel.name; $('codeBox').classList.remove('hidden'); $('err').textContent = ''; $('code').value=''; $('code').focus();
+});
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(p, code) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(code.toUpperCase()), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(p.salt), iterations:P.iter, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(p.iv)}, key, b64(p.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+$('codeBox').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sel) return;
+  const code = $('code').value.trim(); if (code.length < 4) { $('err').textContent = 'Introduce tu código completo.'; return; }
+  $('go').disabled = true; $('go').textContent = 'Comprobando…';
+  try { const d = await unlock(sel, code); if ($('remember').checked) store.set('ici-auth', JSON.stringify({id: sel.id, code})); start(sel, d); }
+  catch (x) { $('err').textContent = 'Código incorrecto. Revísalo o pídeselo a Fernando.'; }
+  $('go').disabled = false; $('go').textContent = 'Entrar';
+});
+$('out').addEventListener('click', () => { store.del('ici-auth'); D = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); });
+
+/* ---------- data helpers ---------- */
+const nowMs = () => Date.now();
+const dayKey = d => new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const todayK = () => dayKey(new Date());
+function status(c) {
+  if (c.st === 'Realizada') return 'done';
+  if (c.st === 'Confirmado') return (c.e && Date.parse(c.e) < nowMs()) ? 'done' : 'conf';
+  return 'pend';
+}
+const ST = {pend:['Pendiente de confirmación','p-pend'], conf:['Confirmada','p-conf'], done:['Impartida','p-done']};
+const fmtT = s => new Intl.DateTimeFormat('es-ES',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(new Date(s));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDay = k => cap(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(k+'T12:00:00Z')));
+const season = k => { const [y,m] = k.split('-').map(Number); return m >= 9 ? `${y}/${String(y+1).slice(2)}` : `${y-1}/${String(y).slice(2)}`; };
+const mesName = k => new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'short',year:'2-digit'}).format(new Date(k+'-15T12:00:00Z'));
+const list = () => D.classes.filter(c => ENT === 'Todos' || c.ent === ENT);
+
+/* ---------- start ---------- */
+function start(p, d) {
+  ME = p; D = d; ENT = d.full ? 'Todos' : p.ent;
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('meAv').textContent = ini(p.name);
+  $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
+  $('sync').textContent = 'Datos de Notion actualizados: ' + new Intl.DateTimeFormat('es-ES',{timeZone:TZ,dateStyle:'medium',timeStyle:'short'}).format(new Date(P.generated));
+  const tabs = [['aca','Academia', 'Calendario y clases','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', d.full ? 'Todo el área internacional' : 'Lo que has facturado cada mes','M5 20V10M12 20V4M19 20v-7']];
+  $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}<small>${sub}</small></span></button>`).join('');
+  $('dWho').innerHTML = `<b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
+  TAB = 'aca'; try { ACAV = store.get('ici-acav') || 'lista'; } catch(e) {} calRef = todayK().slice(0,7); calDay = todayK();
+  renderFilter(); render(); scrollTo(0,0);
+}
+const drawer = open => { $('drawer').classList.toggle('open', open); $('scrim').classList.toggle('hidden', !open); $('drawer').setAttribute('aria-hidden', !open); $('burger').setAttribute('aria-expanded', open); };
+$('burger').addEventListener('click', () => drawer(true));
+$('dClose').addEventListener('click', () => drawer(false));
+$('scrim').addEventListener('click', () => drawer(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; drawer(false); render(); scrollTo(0,0); });
+$('acaSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ACAV = b.dataset.v; store.set('ici-acav', ACAV); render(); });
+
+function renderFilter() {
+  const f = $('entFilter');
+  if (!D.full) { f.classList.add('hidden'); return; }
+  const ents = ['Todos', ...D.trainers];
+  f.classList.remove('hidden');
+  f.innerHTML = ents.map(n => `<button class="chip" data-e="${esc(n)}" aria-pressed="${n===ENT}">${esc(n === 'Todos' ? 'Todos' : n.split(' ')[0])}</button>`).join('');
+}
+$('entFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ENT = b.dataset.e; renderFilter(); render(); });
+
+function kpis() {
+  const L = list(), mk = todayK().slice(0,7);
+  const fut = L.filter(c => Date.parse(c.s) >= nowMs());
+  const mes = L.filter(c => c.s.slice(0,7) === mk && status(c) !== 'pend');
+  const pago = mes.reduce((a,c) => a + c.pago, 0);
+  $('kpis').innerHTML = [
+    [fut.filter(c=>status(c)==='conf').length, 'confirmadas próximas'],
+    [fut.filter(c=>status(c)==='pend').length, 'pendientes de confirmar'],
+    [eur(pago), 'pago entrenador este mes']
+  ].map(([v,l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+function classCard(c) {
+  const [lab, cls] = ST[status(c)];
+  const auto = c.st === 'Confirmado' && status(c) === 'done' ? ' (auto)' : '';
+  return `<button class="cl" data-id="${esc(c.id)}"><div class="hr">${esc(fmtT(c.s))}<small>${c.e ? esc(fmtT(c.e)) : ''}</small></div><div><div class="ti">${esc(c.t)}</div><div class="meta">${esc(c.mod)} · ${esc(c.fr)} · ${esc(hh(c.h))}${c.jug ? ' · ' + esc(c.jug) + ' jug.' : ''}${c.pais ? ' · ' + esc(c.pais) : ''}</div><span class="pill ${cls}">${esc(lab + auto)}</span>${D.full && ENT === 'Todos' ? `<span class="pill p-ent">${esc(c.ent)}</span>` : ''}</div></button>`;
+}
+function grouped(arr) {
+  let out = '', last = '';
+  for (const c of arr) { const k = c.s.slice(0,10); if (k !== last) { out += `<div class="day">${esc(fmtDay(k))}${k===todayK()?' · hoy':''}</div>`; last = k; } out += classCard(c); }
+  return out;
+}
+
+/* ---------- views ---------- */
+function vProx() {
+  const L = list(), t = todayK();
+  const fut = L.filter(c => c.s.slice(0,10) >= t);
+  const past = L.filter(c => c.s.slice(0,10) < t).reverse();
+  let h = (fut.length ? grouped(fut) : '<div class="empty">No hay clases próximas.</div>');
+  h += `<button class="more" id="pastBtn">${SHOWPAST ? 'Ocultar' : 'Ver'} clases anteriores (${past.length})</button>`;
+  if (SHOWPAST) h += `<h2>Anteriores</h2>` + grouped(past);
+  $('v-prox').innerHTML = h;
+}
+function vCal() {
+  const L = list(), t = todayK();
+  const by = {}; for (const c of L) (by[c.s.slice(0,10)] ||= []).push(c);
+  let h = `<div class="calbar"><div class="seg"><button data-m="mes" aria-pressed="${calMode==='mes'}">Mes</button><button data-m="sem" aria-pressed="${calMode==='sem'}">Semana</button></div><div class="nav2"><button class="ib" data-n="-1" aria-label="Anterior">‹</button><button class="ib" data-n="0" aria-label="Hoy">•</button><button class="ib" data-n="1" aria-label="Siguiente">›</button></div></div>`;
+  const dows = ['L','M','X','J','V','S','D'];
+  const dk = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
+  let days = [];
+  if (calMode === 'mes') {
+    const [y,m] = calRef.split('-').map(Number);
+    const first = new Date(Date.UTC(y,m-1,1)), off = (first.getUTCDay()+6)%7;
+    for (let i = -off; days.length < 42; i++) days.push(dk(y,m-1,1+i));
+    while (days.length > 35 && days.slice(-7).every(k => k.slice(0,7) !== calRef)) days = days.slice(0,-7);
+    h += `<h2 style="text-transform:capitalize">${esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'long',year:'numeric'}).format(first))}</h2>`;
+  } else {
+    const d0 = new Date(calDay+'T12:00:00Z'), off = (d0.getUTCDay()+6)%7;
+    for (let i = 0; i < 7; i++) days.push(dk(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()-off+i));
+    h += `<h2>Semana del ${esc(fmtDay(days[0]).toLowerCase())}</h2>`;
+  }
+  h += `<div class="grid">${dows.map(d=>`<div class="dow">${d}</div>`).join('')}${days.map(k => {
+    const cs = by[k] || [];
+    const dots = cs.slice(0,6).map(c => `<i class="d-${status(c)}"></i>`).join('');
+    return `<button class="dc${calMode==='mes' && k.slice(0,7)!==calRef?' o':''}${k===t?' t':''}" data-d="${k}" aria-pressed="${k===calDay}" aria-label="${esc(fmtDay(k))}: ${cs.length} clases">${Number(k.slice(8))}<span class="dots">${dots}</span></button>`;
+  }).join('')}</div>`;
+  h += `<div class="legend"><span><i class="d-pend"></i>Pendiente</span><span><i class="d-conf"></i>Confirmada</span><span><i class="d-done"></i>Impartida</span></div>`;
+  const sel = calMode === 'sem' ? days.flatMap(k => by[k] || []) : (by[calDay] || []);
+  h += calMode === 'sem' ? (sel.length ? grouped(sel) : '<div class="empty">Sin clases esta semana.</div>')
+                         : `<div class="day">${esc(fmtDay(calDay))}</div>` + (sel.length ? sel.map(classCard).join('') : '<div class="empty">Sin clases este día.</div>');
+  $('v-cal').innerHTML = h;
+}
+$('v-cal').addEventListener('click', e => {
+  const m = e.target.closest('[data-m]'), n = e.target.closest('[data-n]'), d = e.target.closest('[data-d]');
+  if (m) { calMode = m.dataset.m; }
+  else if (n) {
+    const k = +n.dataset.n;
+    if (k === 0) { calDay = todayK(); calRef = calDay.slice(0,7); }
+    else if (calMode === 'mes') { const [y,mm] = calRef.split('-').map(Number); const x = new Date(Date.UTC(y,mm-1+k,1)); calRef = x.toISOString().slice(0,7); calDay = calRef + '-01'; }
+    else { const x = new Date(calDay+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+7*k); calDay = x.toISOString().slice(0,10); calRef = calDay.slice(0,7); }
+  } else if (d) { calDay = d.dataset.d; if (calMode==='mes' && calDay.slice(0,7) !== calRef) calRef = calDay.slice(0,7); }
+  else return;
+  vCal();
+});
+
+function months(seasonKey) {
+  const y = +seasonKey.slice(0,4); const out = [];
+  for (let i = 0; i < 12; i++) { const x = new Date(Date.UTC(y, 8+i, 1)); out.push(x.toISOString().slice(0,7)); }
+  return out;
+}
+let SEASON = null;
+function vFac() {
+  const L = list();
+  const seasons = [...new Set(L.map(c => season(c.s.slice(0,7))))].sort();
+  if (!SEASON || !seasons.includes(SEASON)) SEASON = seasons.includes(season(todayK().slice(0,7))) ? season(todayK().slice(0,7)) : seasons.at(-1);
+  const S = L.filter(c => season(c.s.slice(0,7)) === SEASON);
+  const real = S.filter(c => status(c) !== 'pend'), prev = S.filter(c => status(c) === 'pend');
+  const sum = (a,f) => a.reduce((x,c) => x + f(c), 0);
+  const mk = todayK().slice(0,7), mes = real.filter(c => c.s.slice(0,7) === mk);
+  let h = `<div class="calbar"><h2>Facturación ${D.full && ENT==='Todos' ? 'del equipo' : 'personal'}</h2>${seasons.length ? `<select id="seasonSel" aria-label="Temporada">${seasons.map(s=>`<option ${s===SEASON?'selected':''}>${esc(s)}</option>`).join('')}</select>` : ''}</div>`;
+  h += `<div class="card"><div class="big">
+    <div class="acc"><b>${esc(eur(sum(mes,c=>c.pago)))}</b><span>Este mes · ${esc(hh(sum(mes,c=>c.h)))}</span></div>
+    <div><b>${esc(eur(sum(real,c=>c.pago)))}</b><span>Temporada ${esc(SEASON||'')} · confirmado e impartido</span></div>
+    <div><b>${esc(hh(sum(real,c=>c.h)))}</b><span>${esc(hh(sum(real.filter(c=>c.fr==='L-J'),c=>c.h)))} L-J · ${esc(hh(sum(real.filter(c=>c.fr==='V-D'),c=>c.h)))} V-D</span></div>
+    <div><b>${esc(eur(sum(prev,c=>c.pago)))}</b><span>Previsto si se confirman las pendientes</span></div>
+  </div><div class="note">Pago calculado por horas trabajadas con la misma fórmula de Notion (L-J 15 €/h, V-D 20 €/h${D.full ? '; Martín 100 €/h' : ''}).</div></div>`;
+  const ms = months(SEASON || '2026/27').map(m => {
+    const r = real.filter(c => c.s.slice(0,7) === m), p = prev.filter(c => c.s.slice(0,7) === m);
+    return {m, lj: sum(r.filter(c=>c.fr==='L-J'),c=>c.h), vd: sum(r.filter(c=>c.fr==='V-D'),c=>c.h), pe: sum(p,c=>c.h), pago: sum(r,c=>c.pago)};
+  });
+  const mx = Math.max(1, ...ms.map(x => x.lj + x.vd + x.pe));
+  h += `<div class="card"><h2 style="margin-top:0">Horas por mes</h2><div class="legend"><span><i class="f-lj"></i>L-J</span><span><i class="f-vd"></i>V-D</span><span><i class="f-pe"></i>Pendiente</span></div><div class="bars">${ms.map(x => `<div class="br"><span style="text-transform:capitalize">${esc(mesName(x.m))}</span><div class="tr"><i class="f-lj" style="width:${x.lj/mx*100}%"></i><i class="f-vd" style="width:${x.vd/mx*100}%"></i><i class="f-pe" style="width:${x.pe/mx*100}%"></i></div><span class="v">${x.pago ? esc(eur(x.pago)) : '—'}</span></div>`).join('')}</div></div>`;
+  const allM = [...new Set(L.map(c => c.s.slice(0,7)))].sort().reverse();
+  const allR = L.filter(c => status(c) !== 'pend');
+  h += `<div class="card"><h2 style="margin-top:0">${D.full && ENT==='Todos' ? 'Facturación del equipo' : 'Todo lo facturado'} mes a mes</h2><div class="big" style="margin-bottom:12px"><div class="acc"><b>${esc(eur(sum(allR,c=>c.pago)))}</b><span>Total histórico · ${esc(hh(sum(allR,c=>c.h)))}</span></div></div>${allM.map(m => {
+    const ms = L.filter(c => c.s.slice(0,7) === m), r = ms.filter(c => status(c) !== 'pend'), p = ms.filter(c => status(c) === 'pend');
+    return `<details class="mm"><summary><span class="mn">${esc(cap(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(m+'-15T12:00:00Z'))))}${m>todayK().slice(0,7)?' · previsto':''}</span><span class="mh">${esc(hh(sum(r,c=>c.h)))}${p.length ? ' · ' + p.length + ' pend.' : ''}</span><b>${r.length || !p.length ? esc(eur(sum(r,c=>c.pago))) : `<span style="color:var(--pend)">${esc(eur(sum(p,c=>c.pago)))}</span>`}</b></summary><div class="mmb">${ms.map(classCard).join('')}</div></details>`;
+  }).join('') || '<div class="empty">Sin clases registradas.</div>'}<div class="note">Importe = pago por horas de clases confirmadas e impartidas. Las pendientes se cuentan aparte.</div></div>`;
+  if (D.full && ENT === 'Todos') {
+    h += `<div class="card"><h2 style="margin-top:0">Por entrenador · ${esc(SEASON||'')}</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th class="n">Horas L-J</th><th class="n">Horas V-D</th><th class="n">Pago</th><th class="n">Previsto</th></tr></thead><tbody>${D.trainers.map(n => {
+      const r = real.filter(c=>c.ent===n), p = prev.filter(c=>c.ent===n);
+      return `<tr><td>${esc(n)}</td><td class="n">${esc(hh(sum(r.filter(c=>c.fr==='L-J'),c=>c.h)))}</td><td class="n">${esc(hh(sum(r.filter(c=>c.fr==='V-D'),c=>c.h)))}</td><td class="n"><b>${esc(eur(sum(r,c=>c.pago)))}</b></td><td class="n">${esc(eur(sum(p,c=>c.pago)))}</td></tr>`;
+    }).join('')}</tbody></table></div></div>`;
+  }
+  $('v-fac').innerHTML = h;
+}
+$('v-fac').addEventListener('change', e => { if (e.target.id === 'seasonSel') { SEASON = e.target.value; vFac(); } });
+
+function vDir() {
+  if (!D.full) return;
+  const C = D.club, L = D.classes;
+  const sum = (a,f) => a.reduce((x,c) => x + f(c), 0);
+  const mesK = [...new Set(C.map(x => x.mes))].sort();
+  const tot = sum(C, x => x.tot), mk = todayK().slice(0,7);
+  const pagoTot = sum(L.filter(c => status(c) !== 'pend'), c => c.pago);
+  const cnt = {pend:0,conf:0,done:0}; L.forEach(c => cnt[status(c)]++);
+  let h = `<h2>Club · facturación y dirección</h2><div class="card"><div class="big">
+    <div class="acc"><b>${esc(eur(tot))}</b><span>Facturación club registrada (IVA incl.)</span></div>
+    <div><b>${esc(eur(sum(C.filter(x=>x.mes===mk),x=>x.tot)))}</b><span>Facturación del mes en curso</span></div>
+    <div><b>${esc(eur(pagoTot))}</b><span>Coste entrenadores (confirmado e impartido)</span></div>
+    <div><b>${cnt.done} · ${cnt.conf} · ${cnt.pend}</b><span>Impartidas · confirmadas · pendientes</span></div>
+  </div><div class="note">Facturación del club desde ⏱️ Sesiones & Horas de Notion (incluye pistas y consumibles, y meses futuros ya presupuestados).</div></div>`;
+  const rows = mesK.map(m => { const r = C.filter(x=>x.mes===m); return {m, en: sum(r.filter(x=>x.serv==='Entrenamiento'),x=>x.tot), pi: sum(r.filter(x=>x.serv==='Reserva pista'),x=>x.tot), co: sum(r.filter(x=>x.serv==='Consumible'),x=>x.tot)}; });
+  const mx = Math.max(1, ...rows.map(r => r.en+r.pi+r.co));
+  h += `<div class="card"><h2 style="margin-top:0">Facturación del club por mes</h2><div class="legend"><span><i class="f-lj"></i>Entrenamientos</span><span><i class="f-pi"></i>Pistas</span><span><i class="f-co"></i>Consumibles</span></div><div class="bars">${rows.map(r => `<div class="br"><span style="text-transform:capitalize">${esc(mesName(r.m))}${r.m>mk?' *':''}</span><div class="tr"><i class="f-lj" style="width:${r.en/mx*100}%"></i><i class="f-pi" style="width:${r.pi/mx*100}%"></i><i class="f-co" style="width:${r.co/mx*100}%"></i></div><span class="v">${esc(eur(r.en+r.pi+r.co))}</span></div>`).join('')}</div><div class="note">* Meses futuros: importes presupuestados.</div></div>`;
+  const byE = D.trainers.map(n => ({n, f: sum(C.filter(x=>x.ent===n),x=>x.tot), h: sum(L.filter(c=>c.ent===n && status(c)!=='pend'),c=>c.h), p: sum(L.filter(c=>c.ent===n && status(c)!=='pend'),c=>c.pago)}));
+  h += `<div class="card"><h2 style="margin-top:0">Por entrenador (todo el registro)</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th class="n">Factura club</th><th class="n">Horas</th><th class="n">Pago</th></tr></thead><tbody>${byE.map(x => `<tr><td>${esc(x.n)}</td><td class="n">${esc(eur(x.f))}</td><td class="n">${esc(hh(x.h))}</td><td class="n">${esc(eur(x.p))}</td></tr>`).join('')}</tbody></table></div></div>`;
+  const pais = {}; L.forEach(c => { if (c.pais) pais[c.pais] = (pais[c.pais]||0) + 1; });
+  const ps = Object.entries(pais).sort((a,b)=>b[1]-a[1]); const pm = Math.max(1, ...ps.map(x=>x[1]));
+  h += `<div class="card"><h2 style="margin-top:0">Clases por país de origen</h2><div class="bars">${ps.map(([k,v]) => `<div class="br"><span>${esc(k)}</span><div class="tr"><i class="f-vd" style="width:${v/pm*100}%"></i></div><span class="v">${v}</span></div>`).join('') || '<div class="empty">Sin datos de país.</div>'}</div></div>`;
+  $('v-dir').innerHTML = h;
+}
+
+function render() {
+  if (!D) return;
+  kpis();
+  const aca = TAB === 'aca';
+  $('acaBar').classList.toggle('hidden', !aca);
+  $('acaSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ACAV));
+  $('v-prox').classList.toggle('hidden', !(aca && ACAV === 'lista'));
+  $('v-cal').classList.toggle('hidden', !(aca && ACAV === 'cal'));
+  $('v-fac').classList.toggle('hidden', aca);
+  $('v-dir').classList.toggle('hidden', aca || !D.full);
+  $('menu').querySelectorAll('button').forEach(b => b.dataset.t === TAB ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  $('entFilter').classList.toggle('hidden', !D.full);
+  if (aca) (ACAV === 'lista' ? vProx : vCal)(); else { vFac(); if (D.full) vDir(); }
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'pastBtn') { SHOWPAST = !SHOWPAST; vProx(); return; }
+  const c = e.target.closest('.cl'); if (!c) return;
+  const x = D.classes.find(k => k.id === c.dataset.id); if (!x) return;
+  const [lab, cls] = ST[status(x)];
+  const rows = [['Fecha', fmtDay(x.s.slice(0,10))], ['Horario', fmtT(x.s) + (x.e ? ' – ' + fmtT(x.e) : '')], ['Entrenador', x.ent], ['Tipo', x.tipo], ['Horas', hh(x.h) + ' (' + x.fr + ')'], ['Pago', eur(x.pago)], ['Cliente', x.cli.join(', ')], ['País', x.pais], ['Jugadores', x.jug ?? ''], ['Lugar', x.lugar], ['Notas', x.notas]].filter(r => r[1] !== '' && r[1] != null);
+  $('dlgB').innerHTML = `<h3>${esc(x.t)}</h3><span class="pill ${cls}">${esc(lab)}</span><dl>${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  $('dlg').showModal();
+});
+$('dlgX').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+setInterval(() => { if (D) render(); }, 5*60*1000);
+
+/* auto-login */
+(async () => {
+  const a = store.get('ici-auth'); if (!a) return;
+  try { const {id, code} = JSON.parse(a); const p = P.profiles.find(x => x.id === id); if (!p) return; start(p, await unlock(p, code)); } catch (e) { store.del('ici-auth'); }
+})();
+}
+</script>
+</body>
+</html>
