@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ITER = 250000
 TRAINERS = ["Fernando Gª-Donas","Rodrigo Pino","Moisés González","Martín Echegaray","José Miguel Sánchez"]
 PROFILES = [  # id, nombre, rol, entrenador (None = ve todo)
- ("fer","Fernando García-Donas","International Manager",None),
+ ("fer","Fernando García-Donas","International Manager","Fernando Gª-Donas"),
  ("dir","Dirección","",None),
  ("rod","Rodrigo Pino","Entrenador","Rodrigo Pino"),
  ("moi","Moisés González","Entrenador","Moisés González"),
@@ -24,9 +24,10 @@ data, codes = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
 FOTOS = {"Fernando Gª-Donas":"fer","Fernando García-Donas":"fer","Rodrigo Pino":"rod","Moisés González":"moi","Martín Echegaray":"mar","José Miguel Sánchez":"jm"}
 FDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotos")
 photos = {n: "data:image/jpeg;base64," + b64(open(os.path.join(FDIR, k + ".jpg"), "rb").read()) for n, k in FOTOS.items() if os.path.exists(os.path.join(FDIR, k + ".jpg"))}
-out = {"iter": ITER, "generated": data["generated"], "photos": photos, "profiles": []}
+API = os.environ.get("ICONICO_API", "")
+out = {"iter": ITER, "generated": data["generated"], "api": API, "photos": photos, "profiles": []}
 for pid, name, role, ent in PROFILES:
-    if ent is None: d = {"full": True, "trainers": TRAINERS, "classes": data["classes"], "club": data["club"]}
+    if pid in ("fer", "dir"): d = {"full": True, "trainers": TRAINERS, "classes": data["classes"], "club": data["club"]}
     else: d = {"full": False, "trainers": [ent], "classes": [c for c in data["classes"] if c["ent"] == ent], "club": []}
     out["profiles"].append({"id": pid, "name": name, "role": role, "ent": ent, **enc(d, codes[pid])})
 logo = "data:image/svg+xml;base64," + b64(open(os.path.join(HERE,"logo_tmp.svg"),"rb").read())

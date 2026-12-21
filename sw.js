@@ -1,5 +1,5 @@
 // Red primero (siempre la versión más nueva); si no hay conexión, la última guardada.
-const CACHE = 'iconico-int-v1';
+const CACHE = 'iconico-int-v2';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

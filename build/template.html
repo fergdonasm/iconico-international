@@ -128,6 +128,8 @@ nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2
     <div id="v-cal" class="hidden"></div>
     <div id="v-fac" class="hidden"></div>
     <div id="v-dir" class="hidden"></div>
+    <div id="v-perfil" class="hidden"></div>
+    <div id="v-equipo" class="hidden"></div>
   </main>
   <div class="scrim hidden" id="scrim"></div>
   <nav class="drawer" id="drawer" aria-label="Menú" aria-hidden="true">
@@ -181,6 +183,23 @@ details.mm summary{list-style:none;display:grid;grid-template-columns:minmax(0,1
 details.mm summary::-webkit-details-marker{display:none}
 .mn{font-weight:700}.mh{grid-row:2;font-size:12.5px;color:var(--mute)}details.mm summary b{grid-row:1/3;grid-column:2;align-self:center;font-size:17px}
 details.mm[open] summary .mn{color:var(--sky)}.mmb{padding-bottom:8px}
+.addcal{border-top:1px solid var(--line);padding-top:14px}.addcal b{display:block;margin-bottom:8px}
+.btn2{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:30px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.btn2+.btn2{background:var(--sky);color:#08143f}
+.pfhead{display:flex;gap:14px;align-items:center;margin-bottom:8px}.pfhead .av{margin:0}
+.fl{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+.in{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-height:48px}
+.avail{display:grid;grid-template-columns:minmax(0,1fr) 86px 86px;gap:6px 10px;align-items:center;font-size:15px}
+.avail b{font-size:12.5px;color:var(--mute);text-align:center}
+.tg{display:flex;justify-content:center;min-height:44px;align-items:center;cursor:pointer}.tg input{position:absolute;opacity:0}
+.tg i{width:52px;height:30px;border-radius:20px;background:var(--line);position:relative;transition:background .15s}
+.tg i::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tg input:checked+i{background:var(--sky)}.tg input:checked+i::after{transform:translateX(22px)}.tg input:focus-visible+i{outline:3px solid var(--sky);outline-offset:2px}
+.avt td,.avt th{text-align:center;padding:8px 3px}.avt td:first-child,.avt th:first-child{text-align:left}
+.sl{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:6px;font-size:10.5px;font-weight:800;background:var(--bg);color:var(--mute);margin:1px}.sl.on{background:var(--sky);color:#08143f}
+.who2{display:inline-flex;align-items:center;gap:8px;font-weight:700}.who2 .av{width:28px;height:28px;font-size:11px}
+.bday{background:var(--pendbg);color:var(--pend);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;margin:10px 0}
+.d-bd{background:#e0559a}
 select{font:inherit;font-weight:700;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:42px}
 </style>
 
@@ -209,7 +228,7 @@ const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',
 const hh = n => (Math.round(n*100)/100).toLocaleString('es-ES',{useGrouping:'always'}) + ' h';
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
 
-let D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
+let CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
 let calMode = 'mes', calRef = null, calDay = null;
 
 /* ---------- login ---------- */
@@ -231,7 +250,7 @@ $('codeBox').addEventListener('submit', async e => {
   e.preventDefault(); if (!sel) return;
   const code = $('code').value.trim(); if (code.length < 4) { $('err').textContent = 'Introduce tu código completo.'; return; }
   $('go').disabled = true; $('go').textContent = 'Comprobando…';
-  try { const d = await unlock(sel, code); if ($('remember').checked) store.set('ici-auth', JSON.stringify({id: sel.id, code})); start(sel, d); }
+  try { const d = await unlock(sel, code); CODE = code.toUpperCase(); if ($('remember').checked) store.set('ici-auth', JSON.stringify({id: sel.id, code})); start(sel, d); }
   catch (x) { $('err').textContent = 'Código incorrecto. Revísalo o pídeselo a Fernando.'; }
   $('go').disabled = false; $('go').textContent = 'Entrar';
 });
@@ -262,6 +281,9 @@ function start(p, d) {
   $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
   $('sync').textContent = 'Datos de Notion actualizados: ' + new Intl.DateTimeFormat('es-ES',{timeZone:TZ,dateStyle:'medium',timeStyle:'short'}).format(new Date(P.generated));
   const tabs = [['aca','Academia', 'Calendario y clases','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', d.full ? 'Todo el área internacional' : 'Lo que has facturado cada mes','M5 20V10M12 20V4M19 20v-7']];
+  if (p.ent) tabs.push(['perfil','Mi perfil','Cumpleaños, email y disponibilidad','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
+  if (d.full) tabs.push(['equipo','Equipo','Disponibilidad y datos de todos','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
+  loadProfiles();
   $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}<small>${sub}</small></span></button>`).join('');
   $('dWho').innerHTML = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
   TAB = 'aca'; try { ACAV = store.get('ici-acav') || 'lista'; } catch(e) {} calRef = todayK().slice(0,7); calDay = todayK();
@@ -337,11 +359,14 @@ function vCal() {
   }
   h += `<div class="grid">${dows.map(d=>`<div class="dow">${d}</div>`).join('')}${days.map(k => {
     const cs = by[k] || [];
-    const dots = cs.slice(0,6).map(c => `<i class="d-${status(c)}"></i>`).join('');
+    const dots = cs.slice(0,6).map(c => `<i class="d-${status(c)}"></i>`).join('') + (bdays(k).length ? '<i class="d-bd"></i>' : '');
     return `<button class="dc${calMode==='mes' && k.slice(0,7)!==calRef?' o':''}${k===t?' t':''}" data-d="${k}" aria-pressed="${k===calDay}" aria-label="${esc(fmtDay(k))}: ${cs.length} clases">${Number(k.slice(8))}<span class="dots">${dots}</span></button>`;
   }).join('')}</div>`;
   h += `<div class="legend"><span><i class="d-pend"></i>Pendiente</span><span><i class="d-conf"></i>Confirmada</span><span><i class="d-done"></i>Impartida</span></div>`;
+  const bdays = k => Object.entries(PROF).filter(([id, x]) => x.birthday && x.birthday.slice(5) === k.slice(5)).map(([id]) => (P.profiles.find(p => p.id === id) || {}).name).filter(Boolean);
   const sel = calMode === 'sem' ? days.flatMap(k => by[k] || []) : (by[calDay] || []);
+  const bd = (calMode === 'sem' ? days : [calDay]).flatMap(k => bdays(k).map(n => [k, n]));
+  if (bd.length) h += bd.map(([k, n]) => `<div class="bday">Cumpleaños de ${esc(n)} · ${esc(fmtDay(k))}</div>`).join('');
   h += calMode === 'sem' ? (sel.length ? grouped(sel) : '<div class="empty">Sin clases esta semana.</div>')
                          : `<div class="day">${esc(fmtDay(calDay))}</div>` + (sel.length ? sel.map(classCard).join('') : '<div class="empty">Sin clases este día.</div>');
   $('v-cal').innerHTML = h;
@@ -427,6 +452,72 @@ function vDir() {
   $('v-dir').innerHTML = h;
 }
 
+/* ---------- añadir a calendario ---------- */
+const utc = iso => new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const calText = x => ({ title: `Clase Icónico · ${x.t}`, desc: [x.tipo, x.cli.join(', '), x.jug ? x.jug + ' jugadores' : '', x.notas].filter(Boolean).join('\n'), loc: 'Icónico Sports & Social, Sevilla' });
+function gcalUrl(x) {
+  const t = calText(x), end = x.e || new Date(Date.parse(x.s) + 3600e3).toISOString();
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action:'TEMPLATE', text:t.title, dates:`${utc(x.s)}/${utc(end)}`, details:t.desc, location:t.loc, ctz:TZ});
+}
+function icsUrl(x) {
+  const t = calText(x), end = x.e || new Date(Date.parse(x.s) + 3600e3).toISOString();
+  const e = v => String(v).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Iconico International//ES','BEGIN:VEVENT',`UID:${x.id}@iconico-international`,`DTSTAMP:${utc(new Date().toISOString())}`,`DTSTART:${utc(x.s)}`,`DTEND:${utc(end)}`,`SUMMARY:${e(t.title)}`,`DESCRIPTION:${e(t.desc)}`,`LOCATION:${e(t.loc)}`,'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY',`DESCRIPTION:${e(t.title)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+
+/* ---------- perfiles (servidor: Google Apps Script) ---------- */
+const API = P.api || '';
+const DAYS = [['L','Lunes'],['M','Martes'],['X','Miércoles'],['J','Jueves'],['V','Viernes'],['S','Sábado'],['D','Domingo']];
+async function tokenFor(id, code) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('iconico:' + id + ':' + code));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+async function loadProfiles() {
+  if (!API || !ME) return;
+  try {
+    const r = await fetch(API + '?' + new URLSearchParams({action:'list', id:ME.id, token: await tokenFor(ME.id, CODE)}));
+    const j = await r.json(); if (j.ok) { PROF = j.profiles || {}; if (D) render(); }
+  } catch (e) {}
+}
+const myProf = () => PROF[ME.id] || {};
+function vPerfil() {
+  const me = myProf(), av = me.avail || {};
+  let h = `<h2>Mi perfil</h2>`;
+  if (!API) h += `<div class="card note" style="margin-top:0">La edición del perfil se activará en cuanto Fernando conecte el servidor de la app.</div>`;
+  h += `<form class="card" id="pf"><div class="pfhead"><div class="av big2">${avIn(ME.name, photoOf(ME.ent))}</div><div><b style="font-size:20px">${esc(ME.name)}</b><div class="note" style="margin:2px 0 0">El nombre solo lo cambia Fernando.</div></div></div>
+    <label class="fl" for="pfBirth">Cumpleaños</label><input class="in" type="date" id="pfBirth" value="${esc(me.birthday || '')}">
+    <label class="fl" for="pfEmail">Email de preferencia</label><input class="in" type="email" id="pfEmail" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" value="${esc(me.email || '')}">
+    <label class="fl">Disponibilidad</label><div class="note" style="margin:0 0 8px">Mañana: 9:00–15:00 · Tarde: 15:00–23:00. Marca los turnos en los que puedes dar clase.</div>
+    <div class="avail"><span></span><b>Mañana</b><b>Tarde</b>${DAYS.map(([k,n]) => `<span>${n}</span>${['m','t'].map(t => `<label class="tg"><input type="checkbox" id="av-${k}-${t}" ${av[k]?.[t] ? 'checked' : ''}><i></i></label>`).join('')}`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="pfSave" ${API ? '' : 'disabled'}>Guardar cambios</button><span id="pfMsg" class="note" role="status"></span></div></form>`;
+  $('v-perfil').innerHTML = h;
+}
+$('v-perfil').addEventListener('submit', async e => {
+  e.preventDefault(); if (!API) return;
+  const avail = {}; DAYS.forEach(([k]) => avail[k] = {m: $(`av-${k}-m`).checked, t: $(`av-${k}-t`).checked});
+  const data = {birthday: $('pfBirth').value, email: $('pfEmail').value.trim(), avail};
+  if (data.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) { $('pfMsg').textContent = 'Revisa el email.'; return; }
+  $('pfSave').disabled = true; $('pfMsg').textContent = 'Guardando…';
+  try {
+    const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'save', id:ME.id, token: await tokenFor(ME.id, CODE), data})});
+    const j = await r.json(); if (!j.ok) throw 0;
+    PROF[ME.id] = {...myProf(), ...data, updated: new Date().toISOString()}; $('pfMsg').textContent = 'Guardado ✓';
+  } catch (x) { $('pfMsg').textContent = 'No se ha podido guardar. Revisa la conexión e inténtalo de nuevo.'; }
+  $('pfSave').disabled = false;
+});
+function vEquipo() {
+  const ids = P.profiles.filter(p => p.ent);
+  let h = `<h2>Equipo</h2>`;
+  if (!API) h += `<div class="card note" style="margin-top:0">Los datos del equipo aparecerán cuando el servidor de la app esté conectado.</div>`;
+  h += `<div class="card"><h2 style="margin-top:0">Disponibilidad</h2><div class="scroll"><table class="avt"><thead><tr><th>Entrenador</th>${DAYS.map(([k]) => `<th>${k}</th>`).join('')}</tr></thead><tbody>${ids.map(p => {
+    const a = (PROF[p.id] || {}).avail || {};
+    return `<tr><td><span class="who2"><span class="av">${avIn(p.name, photoOf(p.ent))}</span>${esc(p.name.split(' ')[0])}</span></td>${DAYS.map(([k]) => `<td><span class="sl ${a[k]?.m ? 'on' : ''}" title="Mañana">M</span><span class="sl ${a[k]?.t ? 'on' : ''}" title="Tarde">T</span></td>`).join('')}</tr>`;
+  }).join('')}</tbody></table></div><div class="note">M = mañana (9–15) · T = tarde (15–23). En azul, disponible.</div></div>`;
+  h += `<div class="card"><h2 style="margin-top:0">Datos personales</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th>Cumpleaños</th><th>Email</th></tr></thead><tbody>${ids.map(p => { const x = PROF[p.id] || {}; return `<tr><td>${esc(p.name)}</td><td>${x.birthday ? esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(x.birthday+'T12:00:00Z'))) : '—'}</td><td>${esc(x.email || '—')}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  $('v-equipo').innerHTML = h;
+}
+
 function render() {
   if (!D) return;
   kpis();
@@ -435,11 +526,16 @@ function render() {
   $('acaSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ACAV));
   $('v-prox').classList.toggle('hidden', !(aca && ACAV === 'lista'));
   $('v-cal').classList.toggle('hidden', !(aca && ACAV === 'cal'));
-  $('v-fac').classList.toggle('hidden', aca);
-  $('v-dir').classList.toggle('hidden', aca || !D.full);
+  $('v-fac').classList.toggle('hidden', TAB !== 'fac');
+  $('v-dir').classList.toggle('hidden', TAB !== 'fac' || !D.full);
+  $('v-perfil').classList.toggle('hidden', TAB !== 'perfil');
+  $('v-equipo').classList.toggle('hidden', TAB !== 'equipo');
   $('menu').querySelectorAll('button').forEach(b => b.dataset.t === TAB ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
-  $('entFilter').classList.toggle('hidden', !D.full);
-  if (aca) (ACAV === 'lista' ? vProx : vCal)(); else { vFac(); if (D.full) vDir(); }
+  $('entFilter').classList.toggle('hidden', !D.full || TAB === 'perfil' || TAB === 'equipo');
+  if (aca) (ACAV === 'lista' ? vProx : vCal)();
+  else if (TAB === 'fac') { vFac(); if (D.full) vDir(); }
+  else if (TAB === 'perfil') vPerfil();
+  else if (TAB === 'equipo') vEquipo();
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'pastBtn') { SHOWPAST = !SHOWPAST; vProx(); return; }
@@ -447,7 +543,8 @@ document.addEventListener('click', e => {
   const x = D.classes.find(k => k.id === c.dataset.id); if (!x) return;
   const [lab, cls] = ST[status(x)];
   const rows = [['Fecha', fmtDay(x.s.slice(0,10))], ['Horario', fmtT(x.s) + (x.e ? ' – ' + fmtT(x.e) : '')], ['Entrenador', x.ent], ['Tipo', x.tipo], ['Horas', hh(x.h) + ' (' + x.fr + ')'], ['Pago', eur(x.pago)], ['Cliente', x.cli.join(', ')], ['País', x.pais], ['Jugadores', x.jug ?? ''], ['Lugar', x.lugar], ['Notas', x.notas]].filter(r => r[1] !== '' && r[1] != null);
-  $('dlgB').innerHTML = `<h3>${esc(x.t)}</h3><span class="pill ${cls}">${esc(lab)}</span><dl>${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  $('dlgB').innerHTML = `<h3>${esc(x.t)}</h3><span class="pill ${cls}">${esc(lab)}</span><dl>${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <div class="addcal"><b>Añadir a mi calendario</b><div class="row"><a class="btn2" href="${esc(gcalUrl(x))}" target="_blank" rel="noopener">Google Calendar</a><a class="btn2" href="${esc(icsUrl(x))}" download="clase-iconico.ics">iPhone / Outlook (.ics)</a></div><div class="note">Incluye un aviso 1 hora antes de la clase.</div></div>`;
   $('dlg').showModal();
 });
 $('dlgX').addEventListener('click', () => $('dlg').close());
@@ -457,7 +554,7 @@ setInterval(() => { if (D) render(); }, 5*60*1000);
 /* auto-login */
 (async () => {
   const a = store.get('ici-auth'); if (!a) return;
-  try { const {id, code} = JSON.parse(a); const p = P.profiles.find(x => x.id === id); if (!p) return; start(p, await unlock(p, code)); } catch (e) { store.del('ici-auth'); }
+  try { const {id, code} = JSON.parse(a); const p = P.profiles.find(x => x.id === id); if (!p) return; const d = await unlock(p, code); CODE = code.toUpperCase(); start(p, d); } catch (e) { store.del('ici-auth'); }
 })();
 }
 </script>
