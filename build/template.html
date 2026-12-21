@@ -35,6 +35,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .toprow{justify-content:flex-start!important}.toprow .me{margin-left:auto}
 .burger{width:44px;height:44px;border-radius:12px;border:1px solid #4a5cb0;background:none;color:#fff;display:grid;place-items:center;flex:none}
 .burger svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.big2{width:64px;height:64px;font-size:22px;margin-bottom:10px;border:2px solid var(--sky)}
+.chip{display:inline-flex;align-items:center;gap:8px}.chip img{width:26px;height:26px;border-radius:50%;object-fit:cover;margin-left:-6px}
+.p-ent{display:inline-flex;align-items:center;gap:6px}.p-ent img{width:18px;height:18px;border-radius:50%;object-fit:cover;margin-left:-5px}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:620px}
 .who button{background:#24357f;border:2px solid transparent;border-radius:16px;padding:14px;text-align:left;color:#fff;min-height:76px;display:flex;gap:12px;align-items:center}
 .who button[aria-pressed=true]{border-color:var(--sky);background:#2a3f99}
@@ -199,6 +203,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TZ = 'Europe/Madrid';
 const ini = n => n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const photoOf = n => (P.photos || {})[n] || '';
+const avIn = (name, ph) => ph ? `<img src="${esc(ph)}" alt="">` : esc(ini(name));
 const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always',maximumFractionDigits:n%1?2:0}).format(n);
 const hh = n => (Math.round(n*100)/100).toLocaleString('es-ES',{useGrouping:'always'}) + ' h';
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
@@ -207,7 +213,7 @@ let D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista',
 let calMode = 'mes', calRef = null, calDay = null;
 
 /* ---------- login ---------- */
-$('who').innerHTML = P.profiles.map(p => `<button type="button" data-id="${esc(p.id)}" aria-pressed="false"><div class="av">${esc(ini(p.name))}</div><div><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div></button>`).join('');
+$('who').innerHTML = P.profiles.map(p => `<button type="button" data-id="${esc(p.id)}" aria-pressed="false"><div class="av">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><div><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div></button>`).join('');
 $('who').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   sel = P.profiles.find(p => p.id === b.dataset.id);
@@ -252,12 +258,12 @@ const list = () => D.classes.filter(c => ENT === 'Todos' || c.ent === ENT);
 function start(p, d) {
   ME = p; D = d; ENT = d.full ? 'Todos' : p.ent;
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-  $('meAv').textContent = ini(p.name);
+  $('meAv').innerHTML = avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name));
   $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
   $('sync').textContent = 'Datos de Notion actualizados: ' + new Intl.DateTimeFormat('es-ES',{timeZone:TZ,dateStyle:'medium',timeStyle:'short'}).format(new Date(P.generated));
   const tabs = [['aca','Academia', 'Calendario y clases','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', d.full ? 'Todo el área internacional' : 'Lo que has facturado cada mes','M5 20V10M12 20V4M19 20v-7']];
   $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}<small>${sub}</small></span></button>`).join('');
-  $('dWho').innerHTML = `<b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
+  $('dWho').innerHTML = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
   TAB = 'aca'; try { ACAV = store.get('ici-acav') || 'lista'; } catch(e) {} calRef = todayK().slice(0,7); calDay = todayK();
   renderFilter(); render(); scrollTo(0,0);
 }
@@ -274,7 +280,7 @@ function renderFilter() {
   if (!D.full) { f.classList.add('hidden'); return; }
   const ents = ['Todos', ...D.trainers];
   f.classList.remove('hidden');
-  f.innerHTML = ents.map(n => `<button class="chip" data-e="${esc(n)}" aria-pressed="${n===ENT}">${esc(n === 'Todos' ? 'Todos' : n.split(' ')[0])}</button>`).join('');
+  f.innerHTML = ents.map(n => `<button class="chip" data-e="${esc(n)}" aria-pressed="${n===ENT}">${n !== 'Todos' && photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : ''}${esc(n === 'Todos' ? 'Todos' : n.split(' ')[0])}</button>`).join('');
 }
 $('entFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ENT = b.dataset.e; renderFilter(); render(); });
 
@@ -293,7 +299,7 @@ function kpis() {
 function classCard(c) {
   const [lab, cls] = ST[status(c)];
   const auto = c.st === 'Confirmado' && status(c) === 'done' ? ' (auto)' : '';
-  return `<button class="cl" data-id="${esc(c.id)}"><div class="hr">${esc(fmtT(c.s))}<small>${c.e ? esc(fmtT(c.e)) : ''}</small></div><div><div class="ti">${esc(c.t)}</div><div class="meta">${esc(c.mod)} · ${esc(c.fr)} · ${esc(hh(c.h))}${c.jug ? ' · ' + esc(c.jug) + ' jug.' : ''}${c.pais ? ' · ' + esc(c.pais) : ''}</div><span class="pill ${cls}">${esc(lab + auto)}</span>${D.full && ENT === 'Todos' ? `<span class="pill p-ent">${esc(c.ent)}</span>` : ''}</div></button>`;
+  return `<button class="cl" data-id="${esc(c.id)}"><div class="hr">${esc(fmtT(c.s))}<small>${c.e ? esc(fmtT(c.e)) : ''}</small></div><div><div class="ti">${esc(c.t)}</div><div class="meta">${esc(c.mod)} · ${esc(c.fr)} · ${esc(hh(c.h))}${c.jug ? ' · ' + esc(c.jug) + ' jug.' : ''}${c.pais ? ' · ' + esc(c.pais) : ''}</div><span class="pill ${cls}">${esc(lab + auto)}</span>${D.full && ENT === 'Todos' ? `<span class="pill p-ent">${photoOf(c.ent) ? `<img src="${esc(photoOf(c.ent))}" alt="">` : ''}${esc(c.ent)}</span>` : ''}</div></button>`;
 }
 function grouped(arr) {
   let out = '', last = '';
