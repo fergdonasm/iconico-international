@@ -240,6 +240,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TZ = 'Europe/Madrid';
 const ini = n => n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const shortName = n => /^José Miguel/.test(n) ? 'José Miguel' : n.split(' ')[0];
 const photoOf = n => (P.photos || {})[n] || '';
 const avIn = (name, ph) => ph ? `<img src="${esc(ph)}" alt="">` : esc(ini(name));
 const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always',maximumFractionDigits:n%1?2:0}).format(n);
@@ -329,7 +330,7 @@ function renderFilter() {
   if (!D.full) { f.classList.add('hidden'); return; }
   const ents = ['Todos', ...D.trainers];
   f.classList.remove('hidden');
-  f.innerHTML = ents.map(n => `<button class="chip" data-e="${esc(n)}" aria-pressed="${n===ENT}">${n !== 'Todos' && photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : ''}${esc(n === 'Todos' ? 'Todos' : n.split(' ')[0])}</button>`).join('');
+  f.innerHTML = ents.map(n => `<button class="chip" data-e="${esc(n)}" aria-pressed="${n===ENT}">${n !== 'Todos' && photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : ''}${esc(n === 'Todos' ? 'Todos' : shortName(n))}</button>`).join('');
 }
 $('entFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ENT = b.dataset.e; renderFilter(); render(); });
 
@@ -540,7 +541,7 @@ function vEquipo() {
   if (!API) h += `<div class="card note" style="margin-top:0">Los datos del cuerpo técnico aparecerán cuando el servidor de la app esté conectado.</div>`;
   h += `<div class="card"><h2 style="margin-top:0">Disponibilidad</h2><div class="scroll"><table class="avt"><thead><tr><th>Entrenador</th>${DAYS.map(([k]) => `<th>${k}</th>`).join('')}</tr></thead><tbody>${ids.map(p => {
     const a = (PROF[p.id] || {}).avail || {};
-    return `<tr><td><span class="who2"><span class="av">${avIn(p.name, photoOf(p.ent))}</span>${esc(p.name.split(' ')[0])}</span></td>${DAYS.map(([k]) => `<td><span class="sl ${a[k]?.m ? 'on' : ''}" title="Mañana">M</span><span class="sl ${a[k]?.t ? 'on' : ''}" title="Tarde">T</span></td>`).join('')}</tr>`;
+    return `<tr><td><span class="who2"><span class="av">${avIn(p.name, photoOf(p.ent))}</span>${esc(shortName(p.name))}</span></td>${DAYS.map(([k]) => `<td><span class="sl ${a[k]?.m ? 'on' : ''}" title="Mañana">M</span><span class="sl ${a[k]?.t ? 'on' : ''}" title="Tarde">T</span></td>`).join('')}</tr>`;
   }).join('')}</tbody></table></div><div class="note">M = mañana (9–15) · T = tarde (15–23). En azul, disponible.</div></div>`;
   h += `<div class="card"><h2 style="margin-top:0">Datos personales</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th>Cumpleaños</th><th>Email</th>${D.codes ? '<th>Contraseña</th>' : ''}</tr></thead><tbody>${ids.map(p => { const x = PROF[p.id] || {}; return `<tr><td>${esc(p.name)}</td><td>${x.birthday ? esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(x.birthday+'T12:00:00Z'))) : '—'}</td><td>${esc(x.email || '—')}</td>${D.codes ? `<td><code class="pw">${esc((D.codes[p.id] || '').toLowerCase())}</code></td>` : ''}</tr>`; }).join('')}</tbody></table></div>${D.codes ? `<div class="note">Contraseña de Dirección: <code class="pw">${esc((D.codes.dir || '').toLowerCase())}</code>. Solo tú ves esta columna.</div>` : ''}</div>`;
   $('v-equipo').innerHTML = h;
