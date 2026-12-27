@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Icónico International App</title>
-<meta name="claude:search" content="App privada para entrenadores y dirección de un club de pádel: calendario de clases internacionales, estado de cada clase (pendiente, confirmada, impartida) y facturación por horas. Cada perfil entra con su código. Diseño azul marino y celeste, pensado para el móvil.">
+<meta name="claude:search" content="App privada para entrenadores y dirección de un club de pádel: calendario de clases internacionales, estado de cada clase (pendiente, confirmada, impartida) y facturación por horas. Cada perfil entra con su contraseña. Diseño azul marino y celeste, pensado para el móvil.">
 <meta name="theme-color" content="#1C2B71">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Icónico Int.">
@@ -47,7 +47,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .who b{display:block;font-size:15px;line-height:1.2}.who span{font-size:12px;color:#b9c4f5}
 #codeBox{margin-top:22px;max-width:420px}
 #codeBox label{font-size:14px;color:#c9d3ff}
-#code{width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:0;font-size:22px;letter-spacing:.18em;text-transform:uppercase;background:#fff;color:var(--navy);font-weight:700}
+#code{width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:0;font-size:20px;letter-spacing:.06em;background:#fff;color:var(--navy);font-weight:700}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:#c9d3ff;min-height:44px}
 .chk input{width:20px;height:20px}
@@ -60,8 +60,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
   <p class="q">¿Quién eres?</p>
   <div class="who" id="who"></div>
   <form id="codeBox" class="hidden" autocomplete="off">
-    <label for="code">Código de <span id="whoName"></span></label>
-    <input id="code" inputmode="text" maxlength="12" autocapitalize="characters" spellcheck="false" aria-describedby="err">
+    <label for="code">Contraseña de <span id="whoName"></span></label>
+    <input id="code" type="password" maxlength="40" autocapitalize="none" autocomplete="current-password" spellcheck="false" aria-describedby="err">
     <label class="chk"><input type="checkbox" id="remember" checked> Recordar en este dispositivo</label>
     <button class="btn" type="submit" id="go">Entrar</button>
     <div id="err" role="alert"></div>
@@ -267,10 +267,10 @@ async function unlock(p, code) {
 }
 $('codeBox').addEventListener('submit', async e => {
   e.preventDefault(); if (!sel) return;
-  const code = $('code').value.trim(); if (code.length < 4) { $('err').textContent = 'Introduce tu código completo.'; return; }
+  const code = $('code').value.trim(); if (code.length < 4) { $('err').textContent = 'Introduce tu contraseña completa.'; return; }
   $('go').disabled = true; $('go').textContent = 'Comprobando…';
   try { const d = await unlock(sel, code); CODE = code.toUpperCase(); if ($('remember').checked) store.set('ici-auth', JSON.stringify({id: sel.id, code})); start(sel, d); }
-  catch (x) { $('err').textContent = 'Código incorrecto. Revísalo o pídeselo a Fernando.'; }
+  catch (x) { $('err').textContent = 'Contraseña incorrecta. Revísala o pídesela a Fernando.'; }
   $('go').disabled = false; $('go').textContent = 'Entrar';
 });
 $('out').addEventListener('click', () => { store.del('ici-auth'); D = null; ADMIN = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); });
