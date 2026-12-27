@@ -242,7 +242,7 @@ let CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 
 let calMode = 'mes', calRef = null, calDay = null;
 
 /* ---------- login ---------- */
-$('who').innerHTML = P.profiles.map(p => `<button type="button" data-id="${esc(p.id)}" aria-pressed="false"><div class="av">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><div><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div></button>`).join('');
+$('who').innerHTML = P.profiles.map(p => `<button type="button" data-id="${esc(p.id)}" aria-pressed="false"><div class="av">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><div><b>${esc(p.name)}</b></div></button>`).join('');
 $('who').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   sel = P.profiles.find(p => p.id === b.dataset.id);
