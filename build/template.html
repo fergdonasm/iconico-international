@@ -208,6 +208,11 @@ input[type=date].in{display:flex;align-items:center;line-height:1.2}input[type=d
 .sl{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:6px;font-size:10.5px;font-weight:800;background:var(--bg);color:var(--mute);margin:1px}.sl.on{background:var(--sky);color:#08143f}
 .who2{display:inline-flex;align-items:center;gap:8px;font-weight:700}.who2 .av{width:28px;height:28px;font-size:11px}
 .pw{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--bg);padding:3px 7px;border-radius:6px}
+.swbtn{all:unset;display:block;cursor:pointer;width:100%;border-radius:14px;padding:4px 0}.swbtn:focus-visible{outline:3px solid var(--sky)}
+.swhint{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--sky)}
+.swlist{display:flex;flex-direction:column;gap:4px;background:#24357f;border-radius:14px;padding:6px;margin-top:10px}
+.swlist button{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font-weight:600;font-size:14.5px;padding:8px;border-radius:10px;min-height:48px;text-align:left}
+.swlist button[aria-current]{background:#2a3f99}.swlist .av{width:32px;height:32px;font-size:12px}
 .bday{background:var(--pendbg);color:var(--pend);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;margin:10px 0}
 .d-bd{background:#e0559a}
 select{font:inherit;font-weight:700;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:42px}
@@ -238,7 +243,7 @@ const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',
 const hh = n => (Math.round(n*100)/100).toLocaleString('es-ES',{useGrouping:'always'}) + ' h';
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
 
-let CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
+let ADMIN = null, CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
 let calMode = 'mes', calRef = null, calDay = null;
 
 /* ---------- login ---------- */
@@ -264,7 +269,7 @@ $('codeBox').addEventListener('submit', async e => {
   catch (x) { $('err').textContent = 'Código incorrecto. Revísalo o pídeselo a Fernando.'; }
   $('go').disabled = false; $('go').textContent = 'Entrar';
 });
-$('out').addEventListener('click', () => { store.del('ici-auth'); D = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); });
+$('out').addEventListener('click', () => { store.del('ici-auth'); D = null; ADMIN = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); });
 
 /* ---------- data helpers ---------- */
 const nowMs = () => Date.now();
@@ -285,16 +290,18 @@ const list = () => D.classes.filter(c => ENT === 'Todos' || c.ent === ENT);
 
 /* ---------- start ---------- */
 function start(p, d) {
-  ME = p; D = d; ENT = d.full ? 'Todos' : p.ent;
+  if (d.codes) ADMIN = d.codes;
+  ME = p; D = d; ENT = d.full ? 'Todos' : p.ent; PROF = {};
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meAv').innerHTML = avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name));
-  $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
+  $('hello').textContent = (ADMIN && !d.codes) ? 'Perfil de ' + p.name.split(' ')[0] : 'Hola, ' + p.name.split(' ')[0];
   const tabs = [['aca','Academia', '','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', '','M5 20V10M12 20V4M19 20v-7']];
   if (p.ent) tabs.push(['perfil','Mi perfil','','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
   if (d.full) tabs.push(['equipo','Cuerpo técnico','','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
   loadProfiles();
   $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('');
-  $('dWho').innerHTML = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
+  const who = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
+  $('dWho').innerHTML = ADMIN ? `<button class="swbtn" id="swBtn" aria-expanded="false" aria-controls="swList">${who}<span class="swhint">Cambiar de perfil ▾</span></button><div class="swlist hidden" id="swList">${P.profiles.map(x => `<button data-sw="${esc(x.id)}" ${x.id === p.id ? 'aria-current="true"' : ''}><span class="av">${avIn(x.name, x.ent ? photoOf(x.ent) : photoOf(x.name))}</span>${esc(x.name)}</button>`).join('')}</div>` : who;
   TAB = 'aca'; try { ACAV = store.get('ici-acav') || 'lista'; } catch(e) {} calRef = todayK().slice(0,7); calDay = todayK();
   renderFilter(); render(); scrollTo(0,0);
 }
@@ -304,6 +311,14 @@ $('dClose').addEventListener('click', () => drawer(false));
 $('scrim').addEventListener('click', () => drawer(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
 $('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; drawer(false); render(); scrollTo(0,0); });
+$('dWho').addEventListener('click', async e => {
+  if (!ADMIN) return;
+  if (e.target.closest('#swBtn')) { const l = $('swList'), open = l.classList.toggle('hidden'); $('swBtn').setAttribute('aria-expanded', !open); return; }
+  const b = e.target.closest('[data-sw]'); if (!b) return;
+  const p = P.profiles.find(x => x.id === b.dataset.sw); if (!p || p.id === ME.id) { drawer(false); return; }
+  b.disabled = true;
+  try { const d = await unlock(p, ADMIN[p.id]); CODE = ADMIN[p.id].toUpperCase(); drawer(false); start(p, d); } catch (x) { b.disabled = false; }
+});
 $('acaSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ACAV = b.dataset.v; store.set('ici-acav', ACAV); render(); });
 
 function renderFilter() {
@@ -413,13 +428,13 @@ function vFac() {
     <div><b>${esc(eur(sum(real,c=>c.pago)))}</b><span>Temporada ${esc(SEASON||'')} · confirmado e impartido</span></div>
     <div><b>${esc(hh(sum(real,c=>c.h)))}</b><span>${esc(hh(sum(real.filter(c=>c.fr==='L-J'),c=>c.h)))} L-J · ${esc(hh(sum(real.filter(c=>c.fr==='V-D'),c=>c.h)))} V-D</span></div>
     <div><b>${esc(eur(sum(prev,c=>c.pago)))}</b><span>Previsto si se confirman las pendientes</span></div>
-  </div><div class="note">Pago calculado por horas trabajadas con la misma fórmula de Notion (L-J 15 €/h, V-D 20 €/h${D.full ? '; Martín 100 €/h' : ''}).</div></div>`;
+  </div></div>`;
   const ms = months(SEASON || '2026/27').map(m => {
     const r = real.filter(c => c.s.slice(0,7) === m), p = prev.filter(c => c.s.slice(0,7) === m);
     return {m, lj: sum(r.filter(c=>c.fr==='L-J'),c=>c.h), vd: sum(r.filter(c=>c.fr==='V-D'),c=>c.h), pe: sum(p,c=>c.h), pago: sum(r,c=>c.pago)};
   });
   const mx = Math.max(1, ...ms.map(x => x.lj + x.vd + x.pe));
-  h += `<div class="card"><h2 style="margin-top:0">Horas por mes</h2><div class="legend"><span><i class="f-lj"></i>L-J</span><span><i class="f-vd"></i>V-D</span><span><i class="f-pe"></i>Pendiente</span></div><div class="vbars">${ms.map(x => { const tot = x.lj + x.vd + x.pe; return `<div class="vb" title="${esc(cap(mesName(x.m)))}: ${esc(hh(x.lj + x.vd))} · ${esc(eur(x.pago))}"><span class="vv">${(x.lj + x.vd) ? esc(String(Math.round((x.lj+x.vd)*10)/10)) + 'h' : ''}</span><div class="vt"><i class="f-pe" style="height:${x.pe/mx*100}%"></i><i class="f-vd" style="height:${x.vd/mx*100}%"></i><i class="f-lj" style="height:${x.lj/mx*100}%"></i></div><span class="vm">${esc(mesName(x.m).slice(0,3))}</span></div>`; }).join('')}</div><div class="note">Encima de cada barra, horas confirmadas e impartidas. El importe de cada mes está justo debajo, en el detalle mes a mes.</div></div>`;
+  h += `<div class="card"><h2 style="margin-top:0">Horas por mes</h2><div class="legend"><span><i class="f-lj"></i>L-J</span><span><i class="f-vd"></i>V-D</span><span><i class="f-pe"></i>Pendiente</span></div><div class="vbars">${ms.map(x => { const tot = x.lj + x.vd + x.pe; return `<div class="vb" title="${esc(cap(mesName(x.m)))}: ${esc(hh(x.lj + x.vd))} · ${esc(eur(x.pago))}"><span class="vv">${(x.lj + x.vd) ? esc(String(Math.round((x.lj+x.vd)*10)/10)) + 'h' : ''}</span><div class="vt"><i class="f-pe" style="height:${x.pe/mx*100}%"></i><i class="f-vd" style="height:${x.vd/mx*100}%"></i><i class="f-lj" style="height:${x.lj/mx*100}%"></i></div><span class="vm">${esc(mesName(x.m).slice(0,3))}</span></div>`; }).join('')}</div></div>`;
   const allM = [...new Set(L.map(c => c.s.slice(0,7)))].sort().reverse();
   const allR = L.filter(c => status(c) !== 'pend');
   h += `<div class="card"><h2 style="margin-top:0">${D.full && ENT==='Todos' ? 'Facturación del equipo' : 'Todo lo facturado'} mes a mes</h2><div class="big" style="margin-bottom:12px"><div class="acc"><b>${esc(eur(sum(allR,c=>c.pago)))}</b><span>Total histórico · ${esc(hh(sum(allR,c=>c.h)))}</span></div></div>${allM.map(m => {
