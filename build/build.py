@@ -21,7 +21,7 @@ def enc(obj, code):
     ct = AESGCM(key).encrypt(iv, json.dumps(obj, ensure_ascii=False, separators=(',',':')).encode(), None)
     return {"salt": b64(salt), "iv": b64(iv), "ct": b64(ct)}
 data, codes = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
-FOTOS = {"Fernando Gª-Donas":"fer","Fernando García-Donas":"fer","Rodrigo Pino":"rod","Moisés González":"moi","Martín Echegaray":"mar","José Miguel Sánchez":"jm"}
+FOTOS = {"Fernando Gª-Donas":"fer","Fernando García-Donas":"fer","Rodrigo Pino":"rod","Moisés González":"moi","Martín Echegaray":"mar","José Miguel Sánchez":"jm","Dirección":"dir"}
 FDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotos")
 photos = {n: "data:image/jpeg;base64," + b64(open(os.path.join(FDIR, k + ".jpg"), "rb").read()) for n, k in FOTOS.items() if os.path.exists(os.path.join(FDIR, k + ".jpg"))}
 API = os.environ.get("ICONICO_API", "")
