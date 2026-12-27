@@ -494,7 +494,7 @@ function vPerfil() {
   const me = myProf(), av = me.avail || {};
   let h = `<h2>Mi perfil</h2>`;
   if (!API) h += `<div class="card note" style="margin-top:0">La edición del perfil se activará en cuanto Fernando conecte el servidor de la app.</div>`;
-  h += `<form class="card" id="pf"><div class="pfhead"><div class="av big2">${avIn(ME.name, photoOf(ME.ent))}</div><div><b style="font-size:20px">${esc(ME.name)}</b><div class="note" style="margin:2px 0 0">El nombre solo lo cambia Fernando.</div></div></div>
+  h += `<form class="card" id="pf"><div class="pfhead"><div class="av big2">${avIn(ME.name, photoOf(ME.ent))}</div><div><b style="font-size:20px">${esc(ME.name)}</b></div></div>
     <label class="fl" for="pfBirth">Cumpleaños</label><input class="in" type="date" id="pfBirth" value="${esc(me.birthday || '')}">
     <label class="fl" for="pfEmail">Email de preferencia</label><input class="in" type="email" id="pfEmail" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" value="${esc(me.email || '')}">
     <label class="fl">Disponibilidad</label><div class="note" style="margin:0 0 8px">Marca los turnos en los que puedes dar clase.</div>
