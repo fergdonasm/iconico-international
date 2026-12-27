@@ -280,11 +280,11 @@ function start(p, d) {
   $('meAv').innerHTML = avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name));
   $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
   $('sync').textContent = 'Datos de Notion actualizados: ' + new Intl.DateTimeFormat('es-ES',{timeZone:TZ,dateStyle:'medium',timeStyle:'short'}).format(new Date(P.generated));
-  const tabs = [['aca','Academia', 'Calendario y clases','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', d.full ? 'Todo el área internacional' : 'Lo que has facturado cada mes','M5 20V10M12 20V4M19 20v-7']];
-  if (p.ent) tabs.push(['perfil','Mi perfil','Cumpleaños, email y disponibilidad','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
-  if (d.full) tabs.push(['equipo','Equipo','Disponibilidad y datos de todos','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
+  const tabs = [['aca','Academia', '','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', '','M5 20V10M12 20V4M19 20v-7']];
+  if (p.ent) tabs.push(['perfil','Mi perfil','','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
+  if (d.full) tabs.push(['equipo','Cuerpo técnico','','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
   loadProfiles();
-  $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}<small>${sub}</small></span></button>`).join('');
+  $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('');
   $('dWho').innerHTML = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
   TAB = 'aca'; try { ACAV = store.get('ici-acav') || 'lista'; } catch(e) {} calRef = todayK().slice(0,7); calDay = todayK();
   renderFilter(); render(); scrollTo(0,0);
@@ -340,6 +340,7 @@ function vProx() {
   $('v-prox').innerHTML = h;
 }
 function vCal() {
+  const bdays = k => Object.entries(PROF).filter(([id, x]) => x.birthday && x.birthday.slice(5) === k.slice(5)).map(([id]) => (P.profiles.find(p => p.id === id) || {}).name).filter(Boolean);
   const L = list(), t = todayK();
   const by = {}; for (const c of L) (by[c.s.slice(0,10)] ||= []).push(c);
   let h = `<div class="calbar"><div class="seg"><button data-m="mes" aria-pressed="${calMode==='mes'}">Mes</button><button data-m="sem" aria-pressed="${calMode==='sem'}">Semana</button></div><div class="nav2"><button class="ib" data-n="-1" aria-label="Anterior">‹</button><button class="ib" data-n="0" aria-label="Hoy">•</button><button class="ib" data-n="1" aria-label="Siguiente">›</button></div></div>`;
@@ -351,7 +352,7 @@ function vCal() {
     const first = new Date(Date.UTC(y,m-1,1)), off = (first.getUTCDay()+6)%7;
     for (let i = -off; days.length < 42; i++) days.push(dk(y,m-1,1+i));
     while (days.length > 35 && days.slice(-7).every(k => k.slice(0,7) !== calRef)) days = days.slice(0,-7);
-    h += `<h2 style="text-transform:capitalize">${esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'long',year:'numeric'}).format(first))}</h2>`;
+    h += `<h2>${esc(cap(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'long',year:'numeric'}).format(first)))}</h2>`;
   } else {
     const d0 = new Date(calDay+'T12:00:00Z'), off = (d0.getUTCDay()+6)%7;
     for (let i = 0; i < 7; i++) days.push(dk(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()-off+i));
@@ -363,7 +364,6 @@ function vCal() {
     return `<button class="dc${calMode==='mes' && k.slice(0,7)!==calRef?' o':''}${k===t?' t':''}" data-d="${k}" aria-pressed="${k===calDay}" aria-label="${esc(fmtDay(k))}: ${cs.length} clases">${Number(k.slice(8))}<span class="dots">${dots}</span></button>`;
   }).join('')}</div>`;
   h += `<div class="legend"><span><i class="d-pend"></i>Pendiente</span><span><i class="d-conf"></i>Confirmada</span><span><i class="d-done"></i>Impartida</span></div>`;
-  const bdays = k => Object.entries(PROF).filter(([id, x]) => x.birthday && x.birthday.slice(5) === k.slice(5)).map(([id]) => (P.profiles.find(p => p.id === id) || {}).name).filter(Boolean);
   const sel = calMode === 'sem' ? days.flatMap(k => by[k] || []) : (by[calDay] || []);
   const bd = (calMode === 'sem' ? days : [calDay]).flatMap(k => bdays(k).map(n => [k, n]));
   if (bd.length) h += bd.map(([k, n]) => `<div class="bday">Cumpleaños de ${esc(n)} · ${esc(fmtDay(k))}</div>`).join('');
@@ -508,8 +508,8 @@ $('v-perfil').addEventListener('submit', async e => {
 });
 function vEquipo() {
   const ids = P.profiles.filter(p => p.ent);
-  let h = `<h2>Equipo</h2>`;
-  if (!API) h += `<div class="card note" style="margin-top:0">Los datos del equipo aparecerán cuando el servidor de la app esté conectado.</div>`;
+  let h = `<h2>Cuerpo técnico</h2>`;
+  if (!API) h += `<div class="card note" style="margin-top:0">Los datos del cuerpo técnico aparecerán cuando el servidor de la app esté conectado.</div>`;
   h += `<div class="card"><h2 style="margin-top:0">Disponibilidad</h2><div class="scroll"><table class="avt"><thead><tr><th>Entrenador</th>${DAYS.map(([k]) => `<th>${k}</th>`).join('')}</tr></thead><tbody>${ids.map(p => {
     const a = (PROF[p.id] || {}).avail || {};
     return `<tr><td><span class="who2"><span class="av">${avIn(p.name, photoOf(p.ent))}</span>${esc(p.name.split(' ')[0])}</span></td>${DAYS.map(([k]) => `<td><span class="sl ${a[k]?.m ? 'on' : ''}" title="Mañana">M</span><span class="sl ${a[k]?.t ? 'on' : ''}" title="Tarde">T</span></td>`).join('')}</tr>`;
