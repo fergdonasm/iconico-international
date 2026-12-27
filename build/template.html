@@ -118,7 +118,6 @@ nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2
       <div class="me"><button class="out" id="out">Salir</button><div class="av" id="meAv"></div></div>
     </div>
     <div class="hello" id="hello"></div>
-    <div class="sync" id="sync"></div>
     <div class="kpis" id="kpis"></div>
   </header>
   <main>
@@ -280,7 +279,6 @@ function start(p, d) {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meAv').innerHTML = avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name));
   $('hello').textContent = 'Hola, ' + p.name.split(' ')[0];
-  $('sync').textContent = 'Datos de Notion actualizados: ' + new Intl.DateTimeFormat('es-ES',{timeZone:TZ,dateStyle:'medium',timeStyle:'short'}).format(new Date(P.generated));
   const tabs = [['aca','Academia', '','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', '','M5 20V10M12 20V4M19 20v-7']];
   if (p.ent) tabs.push(['perfil','Mi perfil','','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
   if (d.full) tabs.push(['equipo','Cuerpo técnico','','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
@@ -530,7 +528,6 @@ function render() {
   $('v-fac').classList.toggle('hidden', TAB !== 'fac');
   $('v-dir').classList.toggle('hidden', TAB !== 'fac' || !D.full);
   $('v-perfil').classList.toggle('hidden', TAB !== 'perfil');
-  $('sync').classList.toggle('hidden', TAB === 'perfil');
   $('v-equipo').classList.toggle('hidden', TAB !== 'equipo');
   $('menu').querySelectorAll('button').forEach(b => b.dataset.t === TAB ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
   $('entFilter').classList.toggle('hidden', !D.full || TAB === 'perfil' || TAB === 'equipo');
