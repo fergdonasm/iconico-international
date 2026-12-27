@@ -164,6 +164,14 @@ nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2
 .big div{background:var(--bg);border-radius:14px;padding:12px}
 .big b{display:block;font-size:26px;line-height:1.1}.big span{font-size:12.5px;color:var(--mute)}
 .big .acc b{color:var(--sky)}
+.vbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;margin-top:8px}
+.vb{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.vt{width:100%;max-width:34px;height:170px;background:var(--bg);border-radius:8px 8px 4px 4px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.vt i{display:block;width:100%}
+.vv{font-size:10.5px;font-weight:700;color:var(--ink);min-height:14px;white-space:nowrap}
+.vm{font-size:11px;font-weight:700;color:var(--mute);text-transform:capitalize}
+.vp{font-size:9.5px;font-weight:700;color:var(--sky);min-height:12px;white-space:nowrap;letter-spacing:-.02em}
+@media(min-width:600px){.vv{font-size:12px}.vp{font-size:11px}.vm{font-size:12.5px}}
 .bars .br{display:grid;grid-template-columns:86px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
 .bars .tr{height:14px;background:var(--bg);border-radius:8px;overflow:hidden;display:flex}
 .bars .tr i{display:block;height:100%}
@@ -198,6 +206,7 @@ input[type=date].in{display:flex;align-items:center;line-height:1.2}input[type=d
 .avt td,.avt th{text-align:center;padding:8px 3px}.avt td:first-child,.avt th:first-child{text-align:left}
 .sl{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:6px;font-size:10.5px;font-weight:800;background:var(--bg);color:var(--mute);margin:1px}.sl.on{background:var(--sky);color:#08143f}
 .who2{display:inline-flex;align-items:center;gap:8px;font-weight:700}.who2 .av{width:28px;height:28px;font-size:11px}
+.pw{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--bg);padding:3px 7px;border-radius:6px}
 .bday{background:var(--pendbg);color:var(--pend);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;margin:10px 0}
 .d-bd{background:#e0559a}
 select{font:inherit;font-weight:700;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:42px}
@@ -409,7 +418,7 @@ function vFac() {
     return {m, lj: sum(r.filter(c=>c.fr==='L-J'),c=>c.h), vd: sum(r.filter(c=>c.fr==='V-D'),c=>c.h), pe: sum(p,c=>c.h), pago: sum(r,c=>c.pago)};
   });
   const mx = Math.max(1, ...ms.map(x => x.lj + x.vd + x.pe));
-  h += `<div class="card"><h2 style="margin-top:0">Horas por mes</h2><div class="legend"><span><i class="f-lj"></i>L-J</span><span><i class="f-vd"></i>V-D</span><span><i class="f-pe"></i>Pendiente</span></div><div class="bars">${ms.map(x => `<div class="br"><span style="text-transform:capitalize">${esc(mesName(x.m))}</span><div class="tr"><i class="f-lj" style="width:${x.lj/mx*100}%"></i><i class="f-vd" style="width:${x.vd/mx*100}%"></i><i class="f-pe" style="width:${x.pe/mx*100}%"></i></div><span class="v">${x.pago ? esc(eur(x.pago)) : '—'}</span></div>`).join('')}</div></div>`;
+  h += `<div class="card"><h2 style="margin-top:0">Horas por mes</h2><div class="legend"><span><i class="f-lj"></i>L-J</span><span><i class="f-vd"></i>V-D</span><span><i class="f-pe"></i>Pendiente</span></div><div class="vbars">${ms.map(x => { const tot = x.lj + x.vd + x.pe; return `<div class="vb" title="${esc(cap(mesName(x.m)))}: ${esc(hh(x.lj + x.vd))} · ${esc(eur(x.pago))}"><span class="vv">${(x.lj + x.vd) ? esc(String(Math.round((x.lj+x.vd)*10)/10)) + 'h' : ''}</span><div class="vt"><i class="f-pe" style="height:${x.pe/mx*100}%"></i><i class="f-vd" style="height:${x.vd/mx*100}%"></i><i class="f-lj" style="height:${x.lj/mx*100}%"></i></div><span class="vm">${esc(mesName(x.m).slice(0,3))}</span></div>`; }).join('')}</div><div class="note">Encima de cada barra, horas confirmadas e impartidas. El importe de cada mes está justo debajo, en el detalle mes a mes.</div></div>`;
   const allM = [...new Set(L.map(c => c.s.slice(0,7)))].sort().reverse();
   const allR = L.filter(c => status(c) !== 'pend');
   h += `<div class="card"><h2 style="margin-top:0">${D.full && ENT==='Todos' ? 'Facturación del equipo' : 'Todo lo facturado'} mes a mes</h2><div class="big" style="margin-bottom:12px"><div class="acc"><b>${esc(eur(sum(allR,c=>c.pago)))}</b><span>Total histórico · ${esc(hh(sum(allR,c=>c.h)))}</span></div></div>${allM.map(m => {
@@ -513,7 +522,7 @@ function vEquipo() {
     const a = (PROF[p.id] || {}).avail || {};
     return `<tr><td><span class="who2"><span class="av">${avIn(p.name, photoOf(p.ent))}</span>${esc(p.name.split(' ')[0])}</span></td>${DAYS.map(([k]) => `<td><span class="sl ${a[k]?.m ? 'on' : ''}" title="Mañana">M</span><span class="sl ${a[k]?.t ? 'on' : ''}" title="Tarde">T</span></td>`).join('')}</tr>`;
   }).join('')}</tbody></table></div><div class="note">M = mañana (9–15) · T = tarde (15–23). En azul, disponible.</div></div>`;
-  h += `<div class="card"><h2 style="margin-top:0">Datos personales</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th>Cumpleaños</th><th>Email</th></tr></thead><tbody>${ids.map(p => { const x = PROF[p.id] || {}; return `<tr><td>${esc(p.name)}</td><td>${x.birthday ? esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(x.birthday+'T12:00:00Z'))) : '—'}</td><td>${esc(x.email || '—')}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  h += `<div class="card"><h2 style="margin-top:0">Datos personales</h2><div class="scroll"><table><thead><tr><th>Entrenador</th><th>Cumpleaños</th><th>Email</th>${D.codes ? '<th>Contraseña</th>' : ''}</tr></thead><tbody>${ids.map(p => { const x = PROF[p.id] || {}; return `<tr><td>${esc(p.name)}</td><td>${x.birthday ? esc(new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(x.birthday+'T12:00:00Z'))) : '—'}</td><td>${esc(x.email || '—')}</td>${D.codes ? `<td><code class="pw">${esc((D.codes[p.id] || '').toLowerCase())}</code></td>` : ''}</tr>`; }).join('')}</tbody></table></div>${D.codes ? `<div class="note">Contraseña de Dirección: <code class="pw">${esc((D.codes.dir || '').toLowerCase())}</code>. Solo tú ves esta columna.</div>` : ''}</div>`;
   $('v-equipo').innerHTML = h;
 }
 

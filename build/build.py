@@ -28,6 +28,7 @@ API = os.environ.get("ICONICO_API", "")
 out = {"iter": ITER, "generated": data["generated"], "api": API, "photos": photos, "profiles": []}
 for pid, name, role, ent in PROFILES:
     if pid in ("fer", "dir"): d = {"full": True, "trainers": TRAINERS, "classes": data["classes"], "club": data["club"]}
+    if pid == "fer": d["codes"] = codes
     else: d = {"full": False, "trainers": [ent], "classes": [c for c in data["classes"] if c["ent"] == ent], "club": []}
     out["profiles"].append({"id": pid, "name": name, "role": role, "ent": ent, **enc(d, codes[pid])})
 logo = "data:image/svg+xml;base64," + b64(open(os.path.join(HERE,"logo_tmp.svg"),"rb").read())
