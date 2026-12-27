@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--navy:#1C2B71;--sky:#2EA3F2;--bg:light-dark(#f3f6fb,#0b1130);--card:light-dark(#fff,#141c46);--ink:light-dark(#121a3f,#eef2ff);--mute:light-dark(#5d6588,#a3abcf);--line:light-dark(#e1e6f0,#263063);--pend:light-dark(#b7791f,#f6c35b);--pendbg:light-dark(#fff4dc,#3a2f12);--conf:light-dark(#0b6fb5,#7cc8ff);--confbg:light-dark(#e3f3fe,#12345a);--done:light-dark(#18794e,#6fdcab);--donebg:light-dark(#e2f6ec,#123a2a)}
+:root{color-scheme:light dark;--navy:#1C2B71;--sky:#2EA3F2;--bg:light-dark(#f3f6fb,#0b1130);--card:light-dark(#fff,#141c46);--ink:light-dark(#121a3f,#eef2ff);--mute:light-dark(#5d6588,#a3abcf);--line:light-dark(#e1e6f0,#263063);--pend:light-dark(#b7791f,#f6c35b);--pendbg:light-dark(#fff4dc,#3a2f12);--conf:light-dark(#18794e,#6fdcab);--confbg:light-dark(#e2f6ec,#123a2a);--done:light-dark(#0b6fb5,#7cc8ff);--donebg:light-dark(#e3f3fe,#12345a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -155,6 +155,9 @@ nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2
 .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
 .dots i{width:7px;height:7px;border-radius:50%}
 .d-pend{background:var(--pend)}.d-conf{background:var(--conf)}.d-done{background:var(--done)}
+.ball{width:12px;height:12px;display:block;flex:none}.ball.d-pend,.ball.d-conf,.ball.d-done,.ball.d-bd{background:none}.ball.d-pend{color:var(--pend)}.ball.d-conf{color:var(--conf)}.ball.d-done{color:var(--done)}.ball.d-bd{color:#e0559a}
+.legend .ball{display:inline-block;vertical-align:-2px;margin-right:5px;width:13px;height:13px}
+.dots{gap:2px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:10px 0}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 </style>
@@ -363,6 +366,7 @@ function vProx() {
   if (SHOWPAST) h += `<h2>Anteriores</h2>` + grouped(past);
   $('v-prox').innerHTML = h;
 }
+const ball = k => `<svg class="ball d-${k}" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.6" fill="currentColor"/><path d="M1.9 2.6C4.4 4.4 4.4 7.6 1.9 9.4M10.1 2.6C7.6 4.4 7.6 7.6 10.1 9.4" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></svg>`;
 function vCal() {
   const bdays = k => Object.entries(PROF).filter(([id, x]) => x.birthday && x.birthday.slice(5) === k.slice(5)).map(([id]) => (P.profiles.find(p => p.id === id) || {}).name).filter(Boolean);
   const L = list(), t = todayK();
@@ -384,10 +388,10 @@ function vCal() {
   }
   h += `<div class="grid">${dows.map(d=>`<div class="dow">${d}</div>`).join('')}${days.map(k => {
     const cs = by[k] || [];
-    const dots = cs.slice(0,6).map(c => `<i class="d-${status(c)}"></i>`).join('') + (bdays(k).length ? '<i class="d-bd"></i>' : '');
+    const dots = cs.slice(0,6).map(c => ball(status(c))).join('') + (bdays(k).length ? ball('bd') : '');
     return `<button class="dc${calMode==='mes' && k.slice(0,7)!==calRef?' o':''}${k===t?' t':''}" data-d="${k}" aria-pressed="${k===calDay}" aria-label="${esc(fmtDay(k))}: ${cs.length} clases">${Number(k.slice(8))}<span class="dots">${dots}</span></button>`;
   }).join('')}</div>`;
-  h += `<div class="legend"><span><i class="d-pend"></i>Pendiente</span><span><i class="d-conf"></i>Confirmada</span><span><i class="d-done"></i>Impartida</span></div>`;
+  h += `<div class="legend"><span>${ball('pend')}Pendiente</span><span>${ball('conf')}Confirmada</span><span>${ball('done')}Impartida</span></div>`;
   const sel = calMode === 'sem' ? days.flatMap(k => by[k] || []) : (by[calDay] || []);
   const bd = (calMode === 'sem' ? days : [calDay]).flatMap(k => bdays(k).map(n => [k, n]));
   if (bd.length) h += bd.map(([k, n]) => `<div class="bday">Cumpleaños de ${esc(n)} · ${esc(fmtDay(k))}</div>`).join('');

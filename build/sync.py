@@ -14,7 +14,8 @@ W = os.path.abspath(sys.argv[1]); os.chdir(W)
 cal = sorted(glob.glob('cal_*.json'))
 subprocess.run([sys.executable, os.path.join(HERE, 'normalize.py'), *cal], check=True)
 d = json.load(open('data.json'))
-h = hashlib.sha256(json.dumps({k: v for k, v in d.items() if k != 'generated'}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+src = b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('template.html', 'build.py', 'pwa_wrap.py'))
+h = hashlib.sha256(json.dumps({k: v for k, v in d.items() if k != 'generated'}, sort_keys=True, ensure_ascii=False).encode() + src).hexdigest()
 hf = os.path.join(HERE, 'last_hash.txt')
 old = open(hf).read().strip() if os.path.exists(hf) else ''
 force = os.environ.get('FORCE') == '1'
