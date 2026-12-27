@@ -187,10 +187,11 @@ details.mm[open] summary .mn{color:var(--sky)}.mmb{padding-bottom:8px}
 .btn2{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:30px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
 .btn2+.btn2{background:var(--sky);color:#08143f}
 .pfhead{display:flex;gap:14px;align-items:center;margin-bottom:8px}.pfhead .av{margin:0}
+input[type=date].in{display:flex;align-items:center;line-height:1.2}input[type=date].in::-webkit-date-and-time-value{text-align:left;margin:0}
 .fl{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
-.in{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-height:48px}
+.in{display:block;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-height:48px}
 .avail{display:grid;grid-template-columns:minmax(0,1fr) 86px 86px;gap:6px 10px;align-items:center;font-size:15px}
-.avail b{font-size:12.5px;color:var(--mute);text-align:center}
+.avail b{font-size:13px;color:var(--ink);text-align:center;line-height:1.2}.avail b small{display:block;font-size:11.5px;font-weight:600;color:var(--mute);margin-top:2px}
 .tg{display:flex;justify-content:center;min-height:44px;align-items:center;cursor:pointer}.tg input{position:absolute;opacity:0}
 .tg i{width:52px;height:30px;border-radius:20px;background:var(--line);position:relative;transition:background .15s}
 .tg i::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
@@ -488,8 +489,8 @@ function vPerfil() {
   h += `<form class="card" id="pf"><div class="pfhead"><div class="av big2">${avIn(ME.name, photoOf(ME.ent))}</div><div><b style="font-size:20px">${esc(ME.name)}</b><div class="note" style="margin:2px 0 0">El nombre solo lo cambia Fernando.</div></div></div>
     <label class="fl" for="pfBirth">Cumpleaños</label><input class="in" type="date" id="pfBirth" value="${esc(me.birthday || '')}">
     <label class="fl" for="pfEmail">Email de preferencia</label><input class="in" type="email" id="pfEmail" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" value="${esc(me.email || '')}">
-    <label class="fl">Disponibilidad</label><div class="note" style="margin:0 0 8px">Mañana: 9:00–15:00 · Tarde: 15:00–23:00. Marca los turnos en los que puedes dar clase.</div>
-    <div class="avail"><span></span><b>Mañana</b><b>Tarde</b>${DAYS.map(([k,n]) => `<span>${n}</span>${['m','t'].map(t => `<label class="tg"><input type="checkbox" id="av-${k}-${t}" ${av[k]?.[t] ? 'checked' : ''}><i></i></label>`).join('')}`).join('')}</div>
+    <label class="fl">Disponibilidad</label><div class="note" style="margin:0 0 8px">Marca los turnos en los que puedes dar clase.</div>
+    <div class="avail"><span></span><b>Mañana<small>9:00–15:00</small></b><b>Tarde<small>15:00–23:00</small></b>${DAYS.map(([k,n]) => `<span>${n}</span>${['m','t'].map(t => `<label class="tg"><input type="checkbox" id="av-${k}-${t}" ${av[k]?.[t] ? 'checked' : ''}><i></i></label>`).join('')}`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="pfSave" ${API ? '' : 'disabled'}>Guardar cambios</button><span id="pfMsg" class="note" role="status"></span></div></form>`;
   $('v-perfil').innerHTML = h;
 }
@@ -529,6 +530,7 @@ function render() {
   $('v-fac').classList.toggle('hidden', TAB !== 'fac');
   $('v-dir').classList.toggle('hidden', TAB !== 'fac' || !D.full);
   $('v-perfil').classList.toggle('hidden', TAB !== 'perfil');
+  $('sync').classList.toggle('hidden', TAB === 'perfil');
   $('v-equipo').classList.toggle('hidden', TAB !== 'equipo');
   $('menu').querySelectorAll('button').forEach(b => b.dataset.t === TAB ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
   $('entFilter').classList.toggle('hidden', !D.full || TAB === 'perfil' || TAB === 'equipo');
