@@ -194,6 +194,13 @@ details.mm summary{list-style:none;display:grid;grid-template-columns:minmax(0,1
 details.mm summary::-webkit-details-marker{display:none}
 .mn{font-weight:700}.mh{grid-row:2;font-size:12.5px;color:var(--mute)}details.mm summary b{grid-row:1/3;grid-column:2;align-self:center;font-size:17px}
 details.mm[open] summary .mn{color:var(--sky)}.mmb{padding-bottom:8px}
+.comments{border-top:1px solid var(--line);padding:14px 0}.comments>b{display:block}
+.cm{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cm .av{width:34px;height:34px;font-size:12px;flex:none}
+.cmb{flex:1}.cmh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.cmh span{font-size:12px;color:var(--mute)}
+.cmt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin-top:3px}
+.cmdel{background:none;border:0;color:var(--mute);font-size:12px;padding:6px 0;min-height:32px;text-decoration:underline}
+textarea.in{min-height:110px;resize:vertical;font:inherit;line-height:1.45}
+.p-cm{background:var(--bg);color:var(--sky);border:1px solid var(--line)}
 .addcal{border-top:1px solid var(--line);padding-top:14px}.addcal b{display:block;margin-bottom:8px}
 .btn2{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:30px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
 .btn2+.btn2{background:var(--sky);color:#08143f}
@@ -247,7 +254,7 @@ const eur = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',
 const hh = n => (Math.round(n*100)/100).toLocaleString('es-ES',{useGrouping:'always'}) + ' h';
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
 
-let ADMIN = null, CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
+let ADMIN = null, COMMENTS = [], CODE = '', PROF = {}, D = null, ME = null, sel = null, ENT = 'Todos', TAB = 'aca', ACAV = 'lista', SHOWPAST = false;
 let calMode = 'mes', calRef = null, calDay = null;
 
 /* ---------- login ---------- */
@@ -295,14 +302,14 @@ const list = () => D.classes.filter(c => ENT === 'Todos' || c.ent === ENT);
 /* ---------- start ---------- */
 function start(p, d) {
   if (d.codes) ADMIN = d.codes;
-  ME = p; D = d; ENT = d.full ? 'Todos' : p.ent; PROF = {};
+  ME = p; D = d; ENT = d.full ? 'Todos' : p.ent; PROF = {}; COMMENTS = [];
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meAv').innerHTML = avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name));
   $('hello').textContent = (ADMIN && !d.codes) ? 'Perfil de ' + p.name.split(' ')[0] : 'Hola, ' + p.name.split(' ')[0];
   const tabs = [['aca','Academia', '','M4 5h16v15H4zM4 10h16M9 3v4M15 3v4'],['fac','Facturación', '','M5 20V10M12 20V4M19 20v-7']];
   if (p.ent) tabs.push(['perfil','Mi perfil','','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']);
   if (d.full) tabs.push(['equipo','Cuerpo técnico','','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c.7-3 3-5 6-5s5.3 2 6 5M15 15c3 0 5.3 2 6 5']);
-  loadProfiles();
+  loadProfiles(); loadComments();
   $('menu').innerHTML = tabs.map(([id,l,sub,path]) => `<button data-t="${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('');
   const who = `<div class="av big2">${avIn(p.name, p.ent ? photoOf(p.ent) : photoOf(p.name))}</div><b>${esc(p.name)}</b>${p.role ? esc(p.role) : ''}`;
   $('dWho').innerHTML = ADMIN ? `<button class="swbtn" id="swBtn" aria-expanded="false" aria-controls="swList">${who}<span class="swhint">Cambiar de perfil ▾</span></button><div class="swlist hidden" id="swList">${P.profiles.map(x => `<button data-sw="${esc(x.id)}" ${x.id === p.id ? 'aria-current="true"' : ''}><span class="av">${avIn(x.name, x.ent ? photoOf(x.ent) : photoOf(x.name))}</span>${esc(x.name)}</button>`).join('')}</div>` : who;
@@ -349,7 +356,7 @@ function kpis() {
 function classCard(c) {
   const [lab, cls] = ST[status(c)];
   const auto = c.st === 'Confirmado' && status(c) === 'done' ? ' (auto)' : '';
-  return `<button class="cl" data-id="${esc(c.id)}"><div class="hr">${esc(fmtT(c.s))}<small>${c.e ? esc(fmtT(c.e)) : ''}</small></div><div><div class="ti">${esc(c.t)}</div><div class="meta">${esc(c.mod)} · ${esc(c.fr)} · ${esc(hh(c.h))}${c.jug ? ' · ' + esc(c.jug) + ' jug.' : ''}${c.pais ? ' · ' + esc(c.pais) : ''}</div><span class="pill ${cls}">${esc(lab + auto)}</span>${D.full && ENT === 'Todos' ? `<span class="pill p-ent">${photoOf(c.ent) ? `<img src="${esc(photoOf(c.ent))}" alt="">` : ''}${esc(c.ent)}</span>` : ''}</div></button>`;
+  return `<button class="cl" data-id="${esc(c.id)}"><div class="hr">${esc(fmtT(c.s))}<small>${c.e ? esc(fmtT(c.e)) : ''}</small></div><div><div class="ti">${esc(c.t)}</div><div class="meta">${esc(c.mod)} · ${esc(c.fr)} · ${esc(hh(c.h))}${c.jug ? ' · ' + esc(c.jug) + ' jug.' : ''}${c.pais ? ' · ' + esc(c.pais) : ''}</div><span class="pill ${cls}">${esc(lab + auto)}</span>${commentsFor(c).length ? `<span class="pill p-cm">${commentsFor(c).length} ${commentsFor(c).length === 1 ? 'comentario' : 'comentarios'}</span>` : ''}${D.full && ENT === 'Todos' ? `<span class="pill p-ent">${photoOf(c.ent) ? `<img src="${esc(photoOf(c.ent))}" alt="">` : ''}${esc(c.ent)}</span>` : ''}</div></button>`;
 }
 function grouped(arr) {
   let out = '', last = '';
@@ -510,6 +517,26 @@ async function loadProfiles() {
   } catch (e) {}
 }
 const myProf = () => PROF[ME.id] || {};
+const nrm = s => String(s || '').trim().toLowerCase();
+const clientsOf = c => (c.cli && c.cli.length ? c.cli : [c.t]).filter(Boolean);
+const commentsFor = c => { const k = clientsOf(c).map(nrm); return COMMENTS.filter(m => m.clients.some(x => k.includes(nrm(x)))).sort((a, b) => a.at < b.at ? -1 : 1); };
+async function loadComments() {
+  if (!API || !ME) return;
+  const mine = [...new Set(D.classes.flatMap(clientsOf))];
+  try {
+    const r = await fetch(API + '?' + new URLSearchParams({action:'comments', id:ME.id, token: await tokenFor(ME.id, CODE), clients: JSON.stringify(mine)}));
+    const j = await r.json(); if (j.ok) { COMMENTS = j.comments || []; if (D && !$('dlg').open) render(); }
+  } catch (e) {}
+}
+const whoName = id => (P.profiles.find(p => p.id === id) || {}).name || id;
+const whoPhoto = id => { const p = P.profiles.find(x => x.id === id); return p ? (p.ent ? photoOf(p.ent) : photoOf(p.name)) : ''; };
+function commentsHTML(x) {
+  const cs = commentsFor(x);
+  const when = iso => new Intl.DateTimeFormat('es-ES',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(iso));
+  const list = cs.length ? cs.map(m => `<div class="cm"><span class="av">${avIn(whoName(m.by), whoPhoto(m.by))}</span><div class="cmb"><div class="cmh"><b>${esc(whoName(m.by))}</b><span>${esc(when(m.at))}${m.classDate ? ' · clase del ' + esc(fmtDay(m.classDate).toLowerCase()) : ''}</span></div><div class="cmt">${esc(m.text)}</div>${(m.by === ME.id || ME.id === 'fer') ? `<button class="cmdel" data-del="${esc(m.cid)}">Borrar</button>` : ''}</div></div>`).join('') : '<div class="note" style="margin:0 0 10px">Todavía no hay comentarios sobre este cliente.</div>';
+  return `<div class="comments"><b>Comentarios del cliente · ${esc(clientsOf(x).join(', '))}</b><div class="note" style="margin:2px 0 10px">Los ven todos los entrenadores que tengan clase con este cliente.</div>${list}
+    ${API ? `<label class="fl" for="cmText" style="margin-top:12px">Añadir comentario</label><textarea class="in" id="cmText" rows="4" placeholder="Qué habéis trabajado, cómo ha ido, qué toca en la próxima clase…"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="cmSend" data-cls="${esc(x.id)}">Publicar comentario</button><span class="note" id="cmMsg" role="status"></span></div>` : ''}</div>`;
+}
 function vPerfil() {
   const me = myProf(), av = me.avail || {};
   let h = `<h2>Mi perfil</h2>`;
@@ -573,10 +600,37 @@ document.addEventListener('click', e => {
   const [lab, cls] = ST[status(x)];
   const rows = [['Fecha', fmtDay(x.s.slice(0,10))], ['Horario', fmtT(x.s) + (x.e ? ' – ' + fmtT(x.e) : '')], ['Entrenador', x.ent], ['Tipo', x.tipo], ['Horas', hh(x.h) + ' (' + x.fr + ')'], ['Pago', eur(x.pago)], ['Cliente', x.cli.join(', ')], ['País', x.pais], ['Jugadores', x.jug ?? ''], ['Lugar', x.lugar], ['Notas', x.notas]].filter(r => r[1] !== '' && r[1] != null);
   $('dlgB').innerHTML = `<h3>${esc(x.t)}</h3><span class="pill ${cls}">${esc(lab)}</span><dl>${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <div id="cmBox">${commentsHTML(x)}</div>
     <div class="addcal"><b>Añadir a mi calendario</b><div class="row"><a class="btn2" href="${esc(gcalUrl(x))}" target="_blank" rel="noopener">Google Calendar</a><a class="btn2" href="${esc(icsUrl(x))}" download="clase-iconico.ics">iPhone / Outlook (.ics)</a></div><div class="note">Incluye un aviso 1 hora antes de la clase.</div></div>`;
   $('dlg').showModal();
 });
 $('dlgX').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('close', () => { if (D) render(); });
+$('dlgB').addEventListener('click', async e => {
+  const send = e.target.closest('#cmSend'), del = e.target.closest('[data-del]');
+  if (!send && !del) return;
+  const tok = await tokenFor(ME.id, CODE);
+  if (send) {
+    const x = D.classes.find(k => k.id === send.dataset.cls), text = $('cmText').value.trim(); if (!x || !text) return;
+    send.disabled = true; $('cmMsg').textContent = 'Publicando…';
+    try {
+      const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'comment', id:ME.id, token:tok, clients: clientsOf(x), classId: x.id, classDate: x.s.slice(0,10), classTitle: x.t, text})});
+      const j = await r.json(); if (!j.ok) throw 0;
+      COMMENTS.push({cid: j.cid, at: new Date().toISOString(), by: ME.id, clients: clientsOf(x), classId: x.id, classDate: x.s.slice(0,10), text});
+      $('cmBox').innerHTML = commentsHTML(x);
+    } catch (z) { $('cmMsg').textContent = 'No se ha podido publicar. Revisa la conexión.'; send.disabled = false; }
+  } else {
+    if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = '¿Seguro? Pulsa otra vez'; return; }
+    del.disabled = true;
+    try {
+      const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'delcomment', id:ME.id, token:tok, cid: del.dataset.del})});
+      const j = await r.json(); if (!j.ok) throw 0;
+      const cl = D.classes.find(k => k.id === $('cmSend')?.dataset.cls);
+      COMMENTS = COMMENTS.filter(m => m.cid !== del.dataset.del);
+      del.closest('.cm').remove();
+    } catch (z) { del.disabled = false; del.textContent = 'No se ha podido borrar'; }
+  }
+});
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 setInterval(() => { if (D) render(); }, 5*60*1000);
 
